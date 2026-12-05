@@ -1,3 +1,4 @@
+import base64
 import json
 import logging
 from pathlib import Path
@@ -5,12 +6,16 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tchekam.imaging.google_vision import (
+    GoogleVisionWebDetectionProvider,
+    parse_web_detection,
+)
 from tchekam.imaging.serpapi import SerpApiLensProvider, parse_visual_matches
 from tchekam.imaging.web import (
     FakeWebImageSearch,
-    GoogleVisionWebDetectionProvider,
     WebMatch,
     WebSearchError,
+    WebSearchQuotaError,
     classify,
     get_web_search,
 )
@@ -198,18 +203,145 @@ def test_fake_can_fail():
         fake.search("u")
 
 
-def test_google_vision_stub_is_a_documented_swap_point():
-    assert "WEB_DETECTION" in GoogleVisionWebDetectionProvider.__doc__
-    with pytest.raises(NotImplementedError):
-        GoogleVisionWebDetectionProvider().search("u")
-
-
-def test_factory_follows_the_backend_setting(settings):
-    settings.WEB_SEARCH_BACKEND = "fake"
-    assert isinstance(get_web_search(), FakeWebImageSearch)
-    settings.WEB_SEARCH_BACKEND = "serpapi"
-    settings.SERPAPI_API_KEY = "k"
-    assert isinstance(get_web_search(), SerpApiLensProvider)
-    settings.WEB_SEARCH_BACKEND = "nope"
+def test_factory_builds_each_provider():
+    assert isinstance(get_web_search("fake"), FakeWebImageSearch)
+    assert isinstance(get_web_search("serpapi"), SerpApiLensProvider)
+    assert isinstance(get_web_search("google_vision"), GoogleVisionWebDetectionProvider)
     with pytest.raises(ValueError):
-        get_web_search()
+        get_web_search("nope")
+
+
+# Quota refusals ------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(429, json={"error": "slow down KEY123"}),
+        httpx.Response(200, json={"error": "Your account has run out of searches."}),
+    ],
+)
+def test_serpapi_quota_refusals_are_told_apart(response):
+    with pytest.raises(WebSearchQuotaError):
+        adapter(lambda request: response).search(SIGNED)
+
+
+def test_serpapi_other_failures_are_not_quota_refusals():
+    with pytest.raises(WebSearchError) as info:
+        adapter(lambda request: httpx.Response(500)).search(SIGNED)
+
+    assert not isinstance(info.value, WebSearchQuotaError)
+
+
+# Google Vision -------------------------------------------------------------------------------
+
+
+def vision_body(*pages) -> dict:
+    return {"responses": [{"webDetection": {"pagesWithMatchingImages": list(pages)}}]}
+
+
+def vision(api, storage=None) -> GoogleVisionWebDetectionProvider:
+    storage = storage or httpx.Response(200, content=b"IMAGEBYTES")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return storage if request.url.host == "s3.example.com" else api(request)
+
+    transport = httpx.MockTransport(handler)
+    return GoogleVisionWebDetectionProvider(api_key="KEY123", transport=transport)
+
+
+def test_vision_sends_the_image_bytes_with_the_key_in_a_header():
+    seen = []
+
+    def api(request):
+        seen.append(request)
+        return httpx.Response(200, json=vision_body({"url": "https://www.jumia.cm/x"}))
+
+    matches = vision(api).search(SIGNED)
+
+    (request,) = seen
+    assert request.method == "POST"
+    assert str(request.url) == "https://vision.googleapis.com/v1/images:annotate"
+    assert request.headers["x-goog-api-key"] == "KEY123"
+    (item,) = json.loads(request.content)["requests"]
+    assert base64.b64decode(item["image"]["content"]) == b"IMAGEBYTES"
+    assert item["features"] == [{"type": "WEB_DETECTION", "maxResults": 30}]
+    assert b"SIGSECRET" not in request.content  # the signed URL stays with us
+    assert [(m.source_domain, m.kind) for m in matches] == [("jumia.cm", "catalogue")]
+
+
+def test_vision_parsing_cleans_titles_and_skips_bad_rows():
+    payload = vision_body(
+        {"url": "https://jiji.cm/a", "pageTitle": "<b>Phone</b> &amp; case"},
+        {"url": "ftp://jumia.cm/x"},
+        {"pageTitle": "no url"},
+        "junk",
+        {"url": "https://a.com/ok", "pageTitle": "t" * 1000},
+    )
+
+    first, second = parse_web_detection(payload)
+
+    assert first.title == "Phone & case" and first.kind == "marketplace"
+    assert len(second.title) == 200
+
+
+@pytest.mark.parametrize("payload", [{"responses": [{}]}, {"responses": [{"webDetection": {}}]}])
+def test_vision_no_matches_is_empty(payload):
+    assert parse_web_detection(payload) == []
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{}, {"responses": []}, None, {"responses": [{"error": {"code": 3, "message": "bad"}}]}],
+)
+def test_vision_unusable_bodies_raise(payload):
+    with pytest.raises(WebSearchError) as info:
+        parse_web_detection(payload)
+
+    assert not isinstance(info.value, WebSearchQuotaError)
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(429, text="quota KEY123"),
+        httpx.Response(200, json={"responses": [{"error": {"code": 8, "message": "KEY123"}}]}),
+    ],
+)
+def test_vision_quota_refusals_are_told_apart(response):
+    with pytest.raises(WebSearchQuotaError):
+        vision(lambda request: response).search(SIGNED)
+
+
+@pytest.mark.parametrize(
+    "storage",
+    [
+        httpx.Response(403, text="denied SIGSECRET"),
+        httpx.Response(429),
+        httpx.Response(200, content=b""),
+        httpx.Response(200, content=b"x" * (5 * 1024 * 1024 + 1)),
+    ],
+    ids=["denied", "storage-429", "empty", "too-big"],
+)
+def test_vision_bad_download_never_reaches_google(storage, caplog):
+    caplog.set_level(logging.DEBUG)
+
+    def api(request):
+        raise AssertionError("must not be called")
+
+    with pytest.raises(WebSearchError) as info:
+        vision(api, storage).search(SIGNED)
+
+    assert not isinstance(info.value, WebSearchQuotaError)
+    assert "SIGSECRET" not in str(info.value) and "SIGSECRET" not in caplog.text
+
+
+@pytest.mark.parametrize("status", [400, 403, 500])
+def test_vision_api_failures_do_not_leak_secrets(status, caplog):
+    caplog.set_level(logging.DEBUG)
+
+    with pytest.raises(WebSearchError) as info:
+        vision(lambda request: httpx.Response(status, text="KEY123")).search(SIGNED)
+
+    text = f"{info.value!s} {info.value!r} {info.value.__cause__!r} {caplog.text}"
+    assert "KEY123" not in text and "SIGSECRET" not in text

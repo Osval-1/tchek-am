@@ -23,7 +23,7 @@ Those platforms also have gaps we can fill: none publishes an appeal process or 
 
 Nothing reaches the public without human review. We never call anyone a "scammer", and reports lose weight over time.
 
-Channel: WaSender for the pilot, behind an adapter so we can move to Meta's official Cloud API. Stack: Django + Postgres/pgvector on Render (Frankfurt), DeepSeek through OpenRouter for extraction and classification, OpenRouter Whisper Large V3 for voice notes, SerpAPI for web image search.
+Channel: WaSender for the pilot, behind an adapter so we can move to Meta's official Cloud API. Stack: Django + Postgres/pgvector on Render (Frankfurt), DeepSeek through OpenRouter for extraction and classification, OpenRouter Whisper Large V3 for voice notes, SerpAPI and Google Cloud Vision for web image search (ADR-027).
 
 ## User Stories
 **Buyer**

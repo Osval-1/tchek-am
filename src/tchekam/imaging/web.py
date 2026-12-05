@@ -1,14 +1,12 @@
 """The web reverse-image-search boundary: everything outside imaging searches through here.
 
 Providers return `WebMatch`es whose `kind` is decided by `classify`, so swapping provider
-(SerpAPI today, Google Vision Web Detection later) never changes what "catalogue" means.
+(SerpAPI first, then Google Vision Web Detection) never changes what "catalogue" means.
 """
 
 from dataclasses import dataclass
 from typing import Literal, Protocol
 from urllib.parse import urlsplit
-
-from django.conf import settings
 
 Kind = Literal["catalogue", "marketplace", "social", "other"]
 
@@ -48,6 +46,10 @@ class WebMatch:
 
 class WebSearchError(Exception):
     """A search that did not complete. Messages carry class names and status codes only."""
+
+
+class WebSearchQuotaError(WebSearchError):
+    """The provider refused for quota or rate limit: the next provider may be tried."""
 
 
 class WebImageSearch(Protocol):
@@ -114,27 +116,16 @@ class FakeWebImageSearch:
         return self.results.pop(0) if self.results else []
 
 
-class GoogleVisionWebDetectionProvider:
-    """Swap-in for SerpAPI: Google Cloud Vision `WEB_DETECTION` (not implemented).
-
-    To switch: call `images:annotate` with `{"image": {"source": {"imageUri": image_url}},
-    "features": [{"type": "WEB_DETECTION"}]}`, map `webDetection.pagesWithMatchingImages[]`
-    (`url`, `pageTitle`) through `classify` into `WebMatch`es, raise `WebSearchError` on failure
-    (class name and status only, never the URL or key), then register it in `get_web_search`
-    under a new `WEB_SEARCH_BACKEND` value. Nothing else in the app needs to change.
-    """
-
-    def search(self, image_url: str) -> list[WebMatch]:
-        raise NotImplementedError("Google Vision web detection is not wired up yet")
-
-
-def get_web_search() -> WebImageSearch:
-    backend = settings.WEB_SEARCH_BACKEND
-    if backend == "fake":
+def get_web_search(provider: str) -> WebImageSearch:
+    if provider == "fake":
         return FakeWebImageSearch.instance()
-    if backend == "serpapi":
-        # Lazy so this factory stays the only place that names the provider adapter.
+    # Lazy imports so this factory stays the only place that names the provider adapters.
+    if provider == "serpapi":
         from .serpapi import SerpApiLensProvider
 
         return SerpApiLensProvider()
-    raise ValueError(f"Unknown WEB_SEARCH_BACKEND: {backend!r}")
+    if provider == "google_vision":
+        from .google_vision import GoogleVisionWebDetectionProvider
+
+        return GoogleVisionWebDetectionProvider()
+    raise ValueError(f"Unknown web search provider: {provider!r}")

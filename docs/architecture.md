@@ -106,7 +106,7 @@ The **status band** is computed on demand (and cached) from `ReportSubject` → 
 3. The reply goes through `MessagingChannel` (rate-limited, typing delay). Send is idempotent per (event, step).
 
 ### 6.2 Check photo
-Download the media (the URL expires quickly, so do this right away) → sha256 (exact match) → pHash (Hamming distance ≤ 8 means near-duplicate) → CLIP embedding (pgvector cosine search, top-k, threshold tuned on a labelled set) → combine the results → store an `ImageSighting` → reply. Then a web reverse search runs as a separate job (`WebImageSearch` adapter: `SerpApiLensProvider` now, `GoogleVisionWebDetectionProvider` later), subject to per-user and monthly caps, and sends a follow-up message only if it finds matches.
+Download the media (the URL expires quickly, so do this right away) → sha256 (exact match) → pHash (Hamming distance ≤ 8 means near-duplicate) → CLIP embedding (pgvector cosine search, top-k, threshold tuned on a labelled set) → combine the results → store an `ImageSighting` → reply. Then a web reverse search runs as a separate job (`WebImageSearch` adapter: `SerpApiLensProvider`, then `GoogleVisionWebDetectionProvider`, ADR-027), subject to a per-user daily cap and a monthly budget per provider, and sends a follow-up message only if it finds matches.
 
 ### 6.3 Report extraction
 Report evidence images go together to DeepSeek vision through OpenRouter with a **strict JSON schema**: `{phone_numbers[], account_names[], amounts[], transaction_ids[], dates[], operator, product, summary, language, tamper_observations[]}`. Fields are cross-checked across all images, and numbers and names are normalised. Then the tamper heuristics run: font/time inconsistencies flagged by the model, plus EXIF/recompression checks and duplicate evidence already used in another report. The summary is shown back to the user to confirm. On submit, the linker finds related reports by shared number, name, image or text similarity.
@@ -120,7 +120,7 @@ Django admin with a custom **review page**: evidence gallery, AI fields next to 
 - `User.wa_id` and phone numbers of *reporters* are never included in check responses. Masked account names only.
 - Moderators get 2FA, roles (moderator / admin) and least privilege.
 - Secrets live in environment variables or the platform's secret store. We rotate the WhatsApp system-user token.
-- **Hosting region (decided):** EU (Frankfurt). Data leaves Cameroon whatever we host, through WaSender and WhatsApp/Meta, OpenRouter/its serving providers and SerpAPI, so the lawyer must approve cross-border transfer under Law 2024/017 regardless. Every foreign processor is listed in the privacy notice. We move to in-country hosting only if the law requires the database itself to stay in Cameroon.
+- **Hosting region (decided):** EU (Frankfurt). Data leaves Cameroon whatever we host, through WaSender and WhatsApp/Meta, OpenRouter/its serving providers, SerpAPI and Google Cloud Vision, so the lawyer must approve cross-border transfer under Law 2024/017 regardless. Every foreign processor is listed in the privacy notice. We move to in-country hosting only if the law requires the database itself to stay in Cameroon.
 - **Retention (decided 23 Nov 2026)**, enforced by a nightly `retention` job; every deletion is written to the audit log:
   | Data | Kept for |
   |---|---|
@@ -138,7 +138,7 @@ Django admin with a custom **review page**: evidence gallery, AI fields next to 
 ## 8. AI cost and quality controls
 
 - All prompts are versioned in `ai/prompts/`. We keep a labelled fixture set (start with 30–50 real or anonymised scam screenshots and messages in FR/EN/Pidgin) and an `evals` command that scores extraction accuracy and red-flag precision.
-- DeepSeek V4.1 Flash through OpenRouter for all chat/image tasks; Whisper Large V3 through OpenRouter for speech. No direct AI-provider keys or automatic provider fallback. SerpAPI remains the external image-search service.
+- DeepSeek V4.1 Flash through OpenRouter for all chat/image tasks; Whisper Large V3 through OpenRouter for speech. No direct AI-provider keys or automatic provider fallback. SerpAPI and Google Cloud Vision are the external image-search services (ADR-027).
 - Per-user rate limits (e.g. 30 checks/day, 3 reports/day) cap both cost and abuse.
 
 ## 9. Repository layout (proposed)

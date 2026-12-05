@@ -198,13 +198,19 @@ SPEECH_MAX_AUDIO_BYTES = env.int("SPEECH_MAX_AUDIO_BYTES", default=25 * 1024 * 1
 AGENT_MAX_AUDIO_SECONDS = env.int("AGENT_MAX_AUDIO_SECONDS", default=120)
 SPEECH_MAX_COST_MICROUSD = env.int("SPEECH_MAX_COST_MICROUSD", default=30000)
 
-# Web reverse image search: "serpapi" (Google Lens via SerpAPI) or "fake" (tests, offline dev).
-WEB_SEARCH_BACKEND = env("WEB_SEARCH_BACKEND", default="serpapi")
+# Web reverse image search providers, tried in this order (ADR-027): "serpapi" (Google Lens via
+# SerpAPI), "google_vision" (Cloud Vision Web Detection) or "fake" (tests, offline dev).
+WEB_SEARCH_BACKEND = env.list("WEB_SEARCH_BACKEND", default=["serpapi", "google_vision"])
 SERPAPI_API_KEY = env("SERPAPI_API_KEY", default="")
+GOOGLE_VISION_API_KEY = env("GOOGLE_VISION_API_KEY", default="")
 # Per user and local day, for photo checks only (report images bypass it).
 WEB_SEARCH_PER_USER_DAY = env.int("WEB_SEARCH_PER_USER_DAY", default=5)
-# Provider calls per local month, report images included; a cache hit never counts.
-WEB_SEARCH_MONTHLY_BUDGET = env.int("WEB_SEARCH_MONTHLY_BUDGET", default=1000)
+# Calls per provider and local month, report images included; a cache hit never counts. The
+# defaults are the free allowances: raising one can start paid use.
+WEB_SEARCH_BUDGETS = {
+    "serpapi": env.int("SERPAPI_MONTHLY_BUDGET", default=250),
+    "google_vision": env.int("GOOGLE_VISION_MONTHLY_BUDGET", default=1000),
+}
 
 # Number of trusted reverse proxies in front of Django. 0: ignore X-Forwarded-For and use
 # REMOTE_ADDR. N: the client IP is the N-th entry from the RIGHT of X-Forwarded-For (the one our

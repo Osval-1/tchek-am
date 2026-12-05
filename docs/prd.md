@@ -63,7 +63,7 @@ Languages: **French, English, Cameroonian Pidgin**. The bot answers in the user'
 
 **Output:** "This photo matches N other posts in our database (first seen [date], posted by M different numbers)" and/or "This looks like a catalogue image (AliExpress, Jumia, etc.)". If the matches are tied to reported numbers, say so.
 
-**MVP limits:** we match against our own corpus (every image submitted to the bot, plus partner-group posts when an admin consents). Web matching (decided 23 Nov 2026): **internal first, then web.** The bot replies right away with internal matches, then runs a web reverse-image search and sends a follow-up message only if it finds catalogue or other-seller matches. Web searches are capped per user per day and by a global monthly budget, and always run on images attached to reports. Provider: **SerpAPI (Google Lens)** for the MVP, then **Google Cloud Vision Web Detection** once funded, behind a swappable adapter. *Risk: SerpAPI scrapes Google, which is a grey area under Google's terms. That's acceptable for the pilot; move to the official API before scaling.*
+**MVP limits:** we match against our own corpus (every image submitted to the bot, plus partner-group posts when an admin consents). Web matching (decided 23 Nov 2026): **internal first, then web.** The bot replies right away with internal matches, then runs a web reverse-image search and sends a follow-up message only if it finds catalogue or other-seller matches. Web searches are capped per user per day and by a global monthly budget, and always run on images attached to reports. Providers (ADR-027): **SerpAPI (Google Lens)** up to its monthly budget, then **Google Cloud Vision Web Detection** up to its own, behind a swappable adapter. *Risk: SerpAPI scrapes Google, which is a grey area under Google's terms. That's acceptable for the pilot; move to the official API before scaling.*
 
 **Acceptance:** finds near-duplicates after resizing, cropping (up to about 20%), recompression and WhatsApp's own compression; answers in under 10 s at p95.
 
@@ -158,7 +158,7 @@ Rules (decided 23 Nov 2026):
 2. ~~Hosting~~: **DECIDED** Render (Frankfurt) + Cloudflare R2 EU (see architecture.md §2, §7).
 3. ~~Red threshold~~: **DECIDED** (see R2). ~~Decay window~~: **DECIDED** tiered decay (see R8). ~~How approved reports below the red threshold are shown~~: **DECIDED** 🟠 orange band (23 Nov 2026).
 4. ~~Voice notes~~: **DECIDED** in the MVP. ~~Speech-to-text provider~~: **DECIDED** OpenRouter openai/whisper-large-v3 (ADR-026), with our own corpus built later (opt-in).
-5. ~~External reverse-image search~~: **DECIDED** internal first, then web, via SerpAPI → Google Cloud Vision later (see F2).
+5. ~~External reverse-image search~~: **DECIDED** internal first, then web, via SerpAPI, then Google Cloud Vision (ADR-027, see F2).
 6. ~~Moderators~~: **DECIDED** the founder alone during the pilot. MVP tooling = Django admin + one custom review page. No roles or queue assignment yet.
 7. ~~WhatsApp channel~~: **DECIDED** WaSender + safeguards (see §7). **[ON HOLD]** Legal entity / company registration.
 8. ~~Retention~~: **DECIDED** (see architecture.md §7).

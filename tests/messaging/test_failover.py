@@ -108,6 +108,7 @@ PROD_ENV = {
     "REPORTER_KEY_SECRET": "r",
     "OPENROUTER_API_KEY": "a",
     "SERPAPI_API_KEY": "s",
+    "GOOGLE_VISION_API_KEY": "g",
 }
 
 

@@ -102,6 +102,7 @@ jobs:
           REPORTER_KEY_SECRET=ci-only-reporter-key
           OPENROUTER_API_KEY=x
           SERPAPI_API_KEY=x
+          GOOGLE_VISION_API_KEY=x
           EMBEDDER_BACKEND=fake
           EOF
           docker run --rm --network host --env-file container.env tchekam python src/manage.py migrate --noinput

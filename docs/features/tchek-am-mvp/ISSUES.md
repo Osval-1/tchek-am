@@ -802,3 +802,20 @@ If the user picks "2. Scam evidence", start the report flow with this image as i
 **Implementation note (as built):** one `Dockerfile` (multi-stage, uv, non-root, gunicorn, `postgresql-client` for `pg_dump`; the `ml` extra is opt-in with `--build-arg WITH_ML=1`), `render.yaml` (web, worker, Postgres 16, Frankfurt; secrets declared per service because env groups cannot hold `sync: false`), WhiteNoise and Sentry in `settings/prod.py` (`core/observability.py` scrubs events), monthly `core.backup_database` task and `backup_database` command (`core/backup.py`), and a CI `image` job. The runbook sections are filled in `docs/runbook.md`.
 
 **[DECIDE] image embeddings in production:** `WITH_ML=1` (real OpenCLIP matching, image about 1 GB larger, and the worker needs more than the 512 MB `starter` plan) or `EMBEDDER_BACKEND=fake` (pHash-derived vectors only: near-duplicate photo detection is weaker). Prod refuses to start on the default `openclip` without torch, so the choice is explicit. Sentry is pinned to `sentry-sdk<3` (3.x dropped `send_default_pii`).
+
+---
+
+## Issue 36: Google Cloud Vision as the second web image search provider
+
+**Tier**: MID
+**Description**: Implement ADR-027. Add a `GoogleVisionWebDetectionProvider` adapter in place of the stub, try providers in `WEB_SEARCH_BACKEND` order with a monthly budget each, and fall back on quota or rate-limit refusals only.
+
+**Acceptance Criteria**:
+- [ ] SerpAPI is used up to its budget, then Vision up to its budget, then no search (tested).
+- [ ] A quota refusal falls back and only the call that ran is counted. Other failures do not fall back.
+- [ ] The Vision adapter sends image bytes, and no error or log line contains the key or signed URL.
+- [ ] Prod requires a key only for each listed provider.
+- [ ] Existing usage rows are migrated as `serpapi`.
+
+**Files likely affected**: `src/tchekam/imaging/*`, `src/tchekam/settings/*`, `render.yaml`, `render.agent.yaml`, `docs/runbook.md`
+**Dependencies**: 19

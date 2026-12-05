@@ -41,7 +41,12 @@ if EMBEDDER_BACKEND == "openclip" and importlib.util.find_spec("open_clip") is N
         "(or set EMBEDDER_BACKEND explicitly)"
     )
 # Web image search; an empty key would make every search fail without a trace.
-SERPAPI_API_KEY = env("SERPAPI_API_KEY")
+if not WEB_SEARCH_BACKEND or set(WEB_SEARCH_BACKEND) - {"serpapi", "google_vision"}:  # noqa: F405
+    raise ImproperlyConfigured("WEB_SEARCH_BACKEND must list serpapi and/or google_vision")
+if "serpapi" in WEB_SEARCH_BACKEND:  # noqa: F405
+    SERPAPI_API_KEY = env("SERPAPI_API_KEY")
+if "google_vision" in WEB_SEARCH_BACKEND:  # noqa: F405
+    GOOGLE_VISION_API_KEY = env("GOOGLE_VISION_API_KEY")
 
 # Admin assets are served by the app itself (no CDN or nginx in front); right after
 # SecurityMiddleware, as WhiteNoise requires. Prod only: dev and tests keep Django's defaults.

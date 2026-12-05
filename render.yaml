@@ -81,6 +81,8 @@ services:
         sync: false
       - key: SERPAPI_API_KEY
         sync: false
+      - key: GOOGLE_VISION_API_KEY
+        sync: false
       - key: SENTRY_DSN
         sync: false
       - key: EMBEDDER_BACKEND
@@ -126,6 +128,8 @@ services:
       - key: OPENROUTER_API_KEY
         sync: false
       - key: SERPAPI_API_KEY
+        sync: false
+      - key: GOOGLE_VISION_API_KEY
         sync: false
       - key: SENTRY_DSN
         sync: false

@@ -74,7 +74,8 @@ Prod settings (`tchekam.settings.prod`, selected by `DJANGO_SETTINGS_MODULE`) re
 | `TERMS_URL` | Required. Privacy policy and terms page. |
 | `HELP_URL` | Optional. Empty omits the "More help" line. Add it in the dashboard if wanted. |
 | `REPORTER_KEY_SECRET` | Required. Set once, never rotate (see "Keys and secrets"). |
-| `OPENROUTER_API_KEY`, `SERPAPI_API_KEY` | Required. OpenRouter handles all AI and transcription; SerpAPI handles Google Lens search. |
+| `OPENROUTER_API_KEY` | Required. All AI and transcription. |
+| `SERPAPI_API_KEY`, `GOOGLE_VISION_API_KEY` | Required for each provider in `WEB_SEARCH_BACKEND` (both by default). See "Web image search". |
 | `TRUSTED_PROXY_COUNT` | `1`, from the blueprint. |
 | `CHANNEL_SAFEGUARDS` | `true`, from the blueprint. Prod refuses to start with `false`. |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE` | Sentry is off when `SENTRY_DSN` is empty. Release defaults to Render's commit hash. Tracing is off (`SENTRY_TRACES_SAMPLE_RATE` defaults to 0) because spans bypass the scrubber; do not enable it without reading "Monitoring". |
@@ -84,7 +85,17 @@ Prod settings (`tchekam.settings.prod`, selected by `DJANGO_SETTINGS_MODULE`) re
 
 Never set the `*_BACKEND` variables (`AI_BACKEND`, `SPEECH_BACKEND`, `WEB_SEARCH_BACKEND`, `MESSAGING_CHANNEL`, `OBJECT_STORE_BACKEND`) to `fake` or `memory` in production; their defaults are the real providers.
 
-Both services need the full list (the worker calls OpenRouter, SerpAPI and WaSender too). Because Render does not support `sync: false` in env groups, the secret list is repeated on web and worker; a test keeps the two identical. When you add a required variable to `settings/prod.py`, add it to `render.yaml` (a test fails otherwise) and to Render's dashboard.
+Both services need the full list (the worker calls OpenRouter, SerpAPI, Cloud Vision and WaSender too). Because Render does not support `sync: false` in env groups, the secret list is repeated on web and worker; a test keeps the two identical. When you add a required variable to `settings/prod.py`, add it to `render.yaml` (a test fails otherwise) and to Render's dashboard.
+
+### Web image search (ADR-027)
+
+SerpAPI is used up to `SERPAPI_MONTHLY_BUDGET` (250), then Cloud Vision up to `GOOGLE_VISION_MONTHLY_BUDGET` (1000). The next provider also takes over when one refuses for quota or rate limit. When both budgets are spent, searches stop until next month.
+
+To get the Vision key: in Google Cloud, create a project, attach a billing account, enable the Cloud Vision API, then create an API key restricted to that API. Google bills usage beyond the free units, so keep the budget at or a little below them (our month follows Africa/Douala and may not match Google's), and add a billing alert (it warns but does not stop charges). Confirm current free units and prices first.
+
+To run on SerpAPI alone, set `WEB_SEARCH_BACKEND=serpapi`; the Vision key is then not needed. `WEB_SEARCH_MONTHLY_BUDGET` is no longer read.
+
+Check usage from a Render shell: the `provider` column of `WebSearchUsage` shows which service ran each search. The worker log line `web search refused for quota` means a provider turned a request down.
 
 ### Image embeddings (`ml` extra)  [DECIDE before the pilot]
 
@@ -201,7 +212,7 @@ Provider keys can be rotated without downtime. For each: create the new key at t
 
 - `WASENDER_API_KEY` / `WASENDER_BACKUP_API_KEY`: the key for the session. Verify with a message to the bot.
 - `WASENDER_WEBHOOK_SECRET` / `WASENDER_BACKUP_WEBHOOK_SECRET`: change it in Render and in the WaSender session's webhook settings at about the same time. The webhook accepts either configured secret, so rotate one session at a time; deliveries signed with the old secret are rejected (fail closed) and WaSender retries them.
-- `SERPAPI_API_KEY`, `OPENROUTER_API_KEY`: swap and redeploy. A bad key shows up as failing checks (Sentry events and worker log lines), not as a startup error.
+- `SERPAPI_API_KEY`, `GOOGLE_VISION_API_KEY`, `OPENROUTER_API_KEY`: swap and redeploy. A bad key shows up as failing checks (Sentry events and worker log lines), not as a startup error.
 - `S3_ACCESS_KEY` / `S3_SECRET_KEY`: create a second R2 token, swap, verify with the SSE check above, delete the old token.
 - `SENTRY_DSN`: swap and redeploy; the old DSN can be disabled in Sentry.
 
@@ -238,7 +249,7 @@ The implementation ledger is `docs/features/tchek-am-agent/ISSUES.md`; model/pro
 eligibility is recorded in `CAPABILITIES.md`. Installing migrations does not enable the
 agent. `AGENT_ENABLED=False`, no runtime `AgentControl` cohort and empty role policies
 keep current routing. Never treat the contract suite or missing-key run as live release
-evidence. OpenRouter supplies all AI/transcription flows; SerpAPI remains independent (ADR-026).
+evidence. OpenRouter supplies all AI/transcription flows; image search uses SerpAPI and Cloud Vision (ADR-027).
 
 After acceptance, run inference in a separate process so it cannot exhaust messaging:
 

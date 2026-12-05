@@ -17,6 +17,8 @@ def _set_required_env(monkeypatch):
     monkeypatch.setenv("REPORTER_KEY_SECRET", "rk" * 32)
     monkeypatch.setenv("OPENROUTER_API_KEY", "ak-test")
     monkeypatch.setenv("SERPAPI_API_KEY", "sk-test")
+    monkeypatch.setenv("GOOGLE_VISION_API_KEY", "gv-test")
+    monkeypatch.delenv("WEB_SEARCH_BACKEND", raising=False)
     # The dev environment has no open_clip, which prod now refuses when the backend is openclip.
     monkeypatch.setenv("EMBEDDER_BACKEND", "fake")
     from tchekam.settings import base
@@ -88,6 +90,7 @@ def test_prod_requires_allowed_hosts(monkeypatch):
         "REPORTER_KEY_SECRET",
         "OPENROUTER_API_KEY",
         "SERPAPI_API_KEY",
+        "GOOGLE_VISION_API_KEY",
     ],
 )
 def test_prod_requires_infra_settings(monkeypatch, name):
@@ -96,6 +99,35 @@ def test_prod_requires_infra_settings(monkeypatch, name):
     from django.core.exceptions import ImproperlyConfigured
 
     from tchekam.settings import prod
+
+    with pytest.raises(ImproperlyConfigured):
+        importlib.reload(prod)
+
+
+@pytest.mark.parametrize(
+    ("backend", "unused_key"),
+    [("serpapi", "GOOGLE_VISION_API_KEY"), ("google_vision", "SERPAPI_API_KEY")],
+)
+def test_prod_only_needs_the_keys_of_listed_search_providers(monkeypatch, backend, unused_key):
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("WEB_SEARCH_BACKEND", backend)
+    monkeypatch.delenv(unused_key)
+    from tchekam.settings import base, prod
+
+    importlib.reload(base)
+
+    assert importlib.reload(prod).WEB_SEARCH_BACKEND == [backend]
+
+
+@pytest.mark.parametrize("backend", ["fake", "serpapi,typo", ","])
+def test_prod_rejects_unusable_search_providers(monkeypatch, backend):
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("WEB_SEARCH_BACKEND", backend)
+    from django.core.exceptions import ImproperlyConfigured
+
+    from tchekam.settings import base, prod
+
+    importlib.reload(base)
 
     with pytest.raises(ImproperlyConfigured):
         importlib.reload(prod)

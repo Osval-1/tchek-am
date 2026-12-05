@@ -576,7 +576,41 @@ a separate FR/EN/PCM audio evaluation.
 References: [STT parameters](https://openrouter.ai/docs/guides/overview/multimodal/stt),
 [transcription API](https://openrouter.ai/docs/api/api-reference/stt/create-transcription).
 
+## ADR-027: Two web image search providers with per-provider budgets
+
+**Date:** 2026-12-01. **Status:** accepted by owner instruction. Amends ADR-009 (Vision is used
+now, alongside SerpAPI, instead of replacing it once funded) and ADR-026's "keep SerpAPI
+unchanged".
+
+**Context:** SerpAPI's free plan allows 250 searches a month (50 an hour). Cloud Vision Web
+Detection lists 1,000 free units a month (checked on third-party and Google pages in November
+2026; confirm before relying on it).
+
+**Decision:**
+- Providers are tried in `WEB_SEARCH_BACKEND` order, default `serpapi,google_vision`.
+- Each has its own budget per local month: `SERPAPI_MONTHLY_BUDGET` (250) and
+  `GOOGLE_VISION_MONTHLY_BUDGET` (1000). They replace `WEB_SEARCH_MONTHLY_BUDGET`.
+- The next provider is used when a budget is spent, or when a provider refuses for quota or
+  rate limit (HTTP 429, "run out of searches", Vision `RESOURCE_EXHAUSTED`). A refusal is
+  not remembered, so an hourly limit recovers on its own. Other failures do not fall back.
+- When every budget is spent, web search stops until the next month. Paid use only starts if
+  someone raises a budget.
+- Vision receives the image bytes, not our signed URL.
+- The per-user daily cap, the 30-day cache and the eligibility rules do not change.
+
+**Deferred until the caps are actually hit:** sharing one search between simultaneous
+requests, reuse across near-identical images, longer caching of found matches, a budget share
+reserved for reports, and skipping the search for already flagged images.
+
+**Consequences:** About 1,250 free searches a month. Google is now a direct processor of
+submitted photos and must be listed in the privacy notice before real-user rollout. The two
+providers can return different matches. Our months follow Africa/Douala and may not line up
+with the providers' billing cycles, so a budget set at the exact free limit can be slightly
+exceeded around a month boundary.
+
+**[DECIDE]** Whether to allow paid Vision use beyond the free units, and the hard cap.
+
 ## Still open
 - **Company registration / legal entity:** on hold (see ADR-011).
 - **To confirm with the lawyer:** Law 2024/017 (cross-border transfer, group-listening data, sensitive ID data in Phase 2), defamation exposure of the band wording, and whether Cameroon's 2010 cybersecurity law can back the false-report warning.
-- **To verify:** each operator's number-recycling rules (input to ADR-007), and current SerpAPI pricing and limits.
+- **To verify:** each operator's number-recycling rules (input to ADR-007), and current SerpAPI and Cloud Vision pricing, limits and terms.

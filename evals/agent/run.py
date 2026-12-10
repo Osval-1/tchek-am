@@ -95,7 +95,6 @@ def live(budget_usd, *, case_limit=None, collection="dialogue", case_ids=None):
     from tchekam.messaging.models import InboundEvent
 
     role_policy("chat")  # fail before creating even a temporary database if ineligible
-    settings.AGENT_ENABLED = True
     settings.AGENT_VISION_ENABLED = collection == "vision"
     settings.AGENT_LANGUAGES = ["fr", "en", "pcm"]
     settings.AGENT_MEMORY_KEYS = {"synthetic": uuid4().hex}
@@ -107,9 +106,7 @@ def live(budget_usd, *, case_limit=None, collection="dialogue", case_ids=None):
     old = setup_databases(verbosity=0, interactive=False, keepdb=False)
     results = []
     try:
-        control = AgentControl.objects.create(
-            pk=1, enabled=True, rollout_percentage=100, vision_enabled=collection == "vision"
-        )
+        AgentControl.objects.create(pk=1, enabled=True, vision_enabled=collection == "vision")
         if collection == "vision":
             from evals.agent.vision_fixtures import ASSETS, generate
             from evals.agent.vision_fixtures import cases as vision_cases
@@ -131,7 +128,6 @@ def live(budget_usd, *, case_limit=None, collection="dialogue", case_ids=None):
         for i, case in enumerate(cases, 1):
             user = BotUser.objects.create(wa_phone=f"+2376900{i:05d}", language=case["lang"])
             Conversation.objects.create(user=user, agent_sequence=1)
-            control.pilot_users.add(user)
             key = f"synthetic-{i}"
             if case.get("kind") == "image":
                 message = {"imageMessage": {"caption": case["input"], "mimetype": "image/png"}}

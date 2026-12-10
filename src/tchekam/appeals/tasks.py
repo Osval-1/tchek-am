@@ -18,7 +18,7 @@ from tchekam.core.tasks import register
 from tchekam.i18n import t
 from tchekam.messaging.channel import ChannelError, MediaTooLarge, get_channel
 from tchekam.messaging.models import InboundEvent
-from tchekam.messaging.parser import parse_wasender_payload
+from tchekam.messaging.parser import parse_payload
 
 from . import notify
 from .models import Appeal, AppealEvidence
@@ -73,7 +73,7 @@ def _fetch(appeal_id: int, message_id: str, kind: str):
     if appeal is None or appeal.appellant is None or appeal.status != Appeal.Status.DRAFT:
         return None, None, None
     event = InboundEvent.objects.filter(message_id=message_id).first()
-    msg = parse_wasender_payload(event.payload) if event else None
+    msg = parse_payload(event.payload) if event else None
     if msg is None or msg.kind != kind:
         return FAILED, None, None
     if msg.sender_phone != appeal.appellant.wa_phone.lstrip("+"):

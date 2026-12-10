@@ -33,8 +33,6 @@ envVarGroups:
         value: auto
       - key: CHANNEL_SAFEGUARDS
         value: "true"
-      - key: WASENDER_ACTIVE_SESSION
-        value: primary
       - key: SENTRY_ENVIRONMENT
         value: production
 
@@ -65,13 +63,11 @@ services:
         sync: false
       - key: S3_SECRET_KEY
         sync: false
-      - key: WASENDER_API_KEY
+      - key: WAHA_BASE_URL
         sync: false
-      - key: WASENDER_WEBHOOK_SECRET
+      - key: WAHA_API_KEY
         sync: false
-      - key: WASENDER_BACKUP_API_KEY
-        sync: false
-      - key: WASENDER_BACKUP_WEBHOOK_SECRET
+      - key: WAHA_WEBHOOK_HMAC_SECRET
         sync: false
       - key: TERMS_URL
         sync: false
@@ -113,13 +109,11 @@ services:
         sync: false
       - key: S3_SECRET_KEY
         sync: false
-      - key: WASENDER_API_KEY
+      - key: WAHA_BASE_URL
         sync: false
-      - key: WASENDER_WEBHOOK_SECRET
+      - key: WAHA_API_KEY
         sync: false
-      - key: WASENDER_BACKUP_API_KEY
-        sync: false
-      - key: WASENDER_BACKUP_WEBHOOK_SECRET
+      - key: WAHA_WEBHOOK_HMAC_SECRET
         sync: false
       - key: TERMS_URL
         sync: false

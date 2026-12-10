@@ -8,15 +8,15 @@ from django.db import connection
 
 from tchekam.groups.intake import handle_group_message
 from tchekam.groups.models import UnconsentedGroupLeave
-from tchekam.messaging.parser import parse_wasender_payload
+from tchekam.messaging.parser import parse_payload
 
 from .conftest import GROUP_JID, load
 
 
 def _msg(message_id):
     body = load("group_text")
-    body["data"]["messages"]["key"]["id"] = message_id
-    return parse_wasender_payload(body)
+    body["payload"]["id"] = message_id
+    return parse_payload(body)
 
 
 @pytest.mark.django_db(transaction=True)

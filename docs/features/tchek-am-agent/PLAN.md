@@ -365,7 +365,7 @@ Acceptance: staff/partner-admin pilot only for passing languages/roles; rollout/
 | D3 | Langfuse hosting | **Local-first confirmed.** Production deployment destination remains **[DECIDE after local A3/A8 evidence]**. Cloud EU is an option. |
 | D4 | Trace retention/sampling | Metadata only, proposed 30 days and 100% pilot sampling; synthetic content debug 7 days. Verify selective deletion/hold support before deployment. |
 | D5 | Agent-chat training reuse | **No.** New consent/design required for any future change. |
-| D6 | Pilot cohort/languages | **[DECIDE before A9].** Staff and partner-group admins; enable only languages with passing reviewed copy and live evals. FR/EN first; PCM when ready. |
+| D6 | Pilot cohort/languages | Cohort **decided 2026-12-09:** no pilot list or rollout percentage; the master and Agent control switches enable the agent for all users. This replaces the cohort wording elsewhere in this plan. Languages: enable only those with passing reviewed copy and live evals before release. FR/EN first; PCM when ready. |
 | D7 | Free-form advice/output | **Reviewed substantive content and code-rendered final actions.** No arbitrary model-written verdict, advice or follow-up. |
 | D8 | Privacy if Gemini/STT endpoints use Safety Retention | **Strict ZDR-only remains the baseline.** Choose an eligible alternative or disable the role; an actual reviewed BYOK ZDR agreement can be evaluated. No automatic policy relaxation. |
 

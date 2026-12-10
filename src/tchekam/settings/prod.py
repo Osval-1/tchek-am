@@ -16,16 +16,12 @@ S3_ENDPOINT_URL = env("S3_ENDPOINT_URL")
 S3_BUCKET = env("S3_BUCKET")
 S3_ACCESS_KEY = env("S3_ACCESS_KEY")
 S3_SECRET_KEY = env("S3_SECRET_KEY")
-WASENDER_WEBHOOK_SECRET = env("WASENDER_WEBHOOK_SECRET")
-WASENDER_API_KEY = env("WASENDER_API_KEY")
+WAHA_BASE_URL = env("WAHA_BASE_URL")
+WAHA_API_KEY = env("WAHA_API_KEY")
+WAHA_WEBHOOK_HMAC_SECRET = env("WAHA_WEBHOOK_HMAC_SECRET")
 # Rate limits, typing delays and the reply-only rule protect the number from a ban.
 if not CHANNEL_SAFEGUARDS:  # noqa: F405
     raise ImproperlyConfigured("CHANNEL_SAFEGUARDS must be true in production")
-# A failover to a number without a key would silently break every send.
-if WASENDER_ACTIVE_SESSION not in ("primary", "backup"):  # noqa: F405
-    raise ImproperlyConfigured("WASENDER_ACTIVE_SESSION must be primary or backup")
-if WASENDER_ACTIVE_SESSION == "backup" and not WASENDER_BACKUP_API_KEY:  # noqa: F405
-    raise ImproperlyConfigured("WASENDER_ACTIVE_SESSION=backup needs WASENDER_BACKUP_API_KEY")
 # Linked from the menu; a placeholder URL in prod would send users to a dead page.
 TERMS_URL = env("TERMS_URL")
 # Empty omits the "More help" line; the placeholder default would point users at a dead page.

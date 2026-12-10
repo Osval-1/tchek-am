@@ -4,6 +4,8 @@ from tchekam.ai.models import AgentControl, AgentRun
 from tchekam.conversations.models import BotUser, Conversation
 from tchekam.messaging.models import InboundEvent
 
+from ...waha_payloads import message
+
 
 @pytest.fixture(autouse=True)
 def no_external_network(monkeypatch):
@@ -22,7 +24,6 @@ def no_external_network(monkeypatch):
 
 @pytest.fixture
 def agent_settings(settings):
-    settings.AGENT_ENABLED = True
     settings.AGENT_MEMORY_KEYS = {"v1": "test-memory-key"}
     settings.AGENT_OPERATION_KEY = "test-operation-key"
     settings.AGENT_DAILY_BUDGET_MICROUSD = 100
@@ -34,8 +35,7 @@ def agent_settings(settings):
 def actor(agent_settings, db):
     user = BotUser.objects.create(wa_phone="+237690000001", language="en")
     Conversation.objects.create(user=user)
-    control = AgentControl.objects.create(pk=1, enabled=True, rollout_percentage=100)
-    control.pilot_users.add(user)
+    AgentControl.objects.create(pk=1, enabled=True)
     return user
 
 
@@ -47,23 +47,9 @@ def make_run(actor):
         conv.agent_sequence += 1
         conv.save()
         key = f"msg-{user.pk}-{conv.agent_sequence}"
-        descriptor = (
-            {"conversation": text} if kind == "text" else {f"{kind}Message": {"caption": text}}
-        )
-        payload = {
-            "event": "messages.upsert",
-            "data": {
-                "key": {
-                    "id": key,
-                    "remoteJid": user.wa_phone.lstrip("+") + "@s.whatsapp.net",
-                    "fromMe": False,
-                },
-                "message": descriptor,
-            },
-        }
-        event = InboundEvent.objects.create(
-            message_id=key, event="messages.upsert", payload=payload
-        )
+        media = {"image": "image/png", "audio": "audio/ogg"}.get(kind)
+        payload = message(key, user.wa_phone.lstrip("+") + "@c.us", text, media=media)
+        event = InboundEvent.objects.create(message_id=key, event="message", payload=payload)
         return AgentRun.objects.create(
             user=user,
             inbound=event,

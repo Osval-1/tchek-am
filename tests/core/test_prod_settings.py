@@ -11,8 +11,9 @@ def _set_required_env(monkeypatch):
     monkeypatch.setenv("S3_BUCKET", "b")
     monkeypatch.setenv("S3_ACCESS_KEY", "ak")
     monkeypatch.setenv("S3_SECRET_KEY", "sk")
-    monkeypatch.setenv("WASENDER_WEBHOOK_SECRET", "whsec")
-    monkeypatch.setenv("WASENDER_API_KEY", "wk")
+    monkeypatch.setenv("WAHA_WEBHOOK_HMAC_SECRET", "whsec")
+    monkeypatch.setenv("WAHA_BASE_URL", "http://waha:3000")
+    monkeypatch.setenv("WAHA_API_KEY", "wk")
     monkeypatch.setenv("TERMS_URL", "https://example.com/terms")
     monkeypatch.setenv("REPORTER_KEY_SECRET", "rk" * 32)
     monkeypatch.setenv("OPENROUTER_API_KEY", "ak-test")
@@ -84,8 +85,9 @@ def test_prod_requires_allowed_hosts(monkeypatch):
         "S3_SECRET_KEY",
         "S3_ENDPOINT_URL",
         "DATABASE_URL",
-        "WASENDER_WEBHOOK_SECRET",
-        "WASENDER_API_KEY",
+        "WAHA_WEBHOOK_HMAC_SECRET",
+        "WAHA_BASE_URL",
+        "WAHA_API_KEY",
         "TERMS_URL",
         "REPORTER_KEY_SECRET",
         "OPENROUTER_API_KEY",

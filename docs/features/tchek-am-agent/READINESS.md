@@ -41,7 +41,7 @@ more release evidence and optional capabilities than this implemented scope.
 | Run a dedicated `agent` worker and existing delivery/reconciliation workers | Worker configuration and runbook supplied; no production worker created. |
 | Configure role endpoints, API key, separate memory/operation HMAC keys | Tested configuration supplied in `.env.example`; production secrets stay external. |
 | Set finite positive daily/monthly production budgets | Defaults remain zero. The owner authorized $1 for synthetic tests only. |
-| Enable environment/runtime switches and choose recipients | Defaults remain off; explicit cohort/percentage control exists. |
+| Enable environment/runtime switches | Defaults remain off; once on, all users in supported languages get the agent. |
 | Complete broader held-out, native-copy, real-image and multi-worker evaluation | Small development smoke and network-free regressions exist; full A8 is incomplete. |
 | Review the production processor/notice inventory for actual data flows | No real-user OpenRouter traffic or external tracing introduced by this work. |
 

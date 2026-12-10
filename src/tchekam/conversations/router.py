@@ -121,7 +121,7 @@ def start_flow(
     """Enter a flow. With a ttl the router drops the flow once it has gone stale."""
     from tchekam.ai.agent.execution import invalidate
 
-    if settings.AGENT_ENABLED and conv.pk:
+    if conv.pk:
         invalidate(conv)
     else:
         conv.agent_generation += 1

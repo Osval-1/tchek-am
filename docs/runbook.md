@@ -18,20 +18,10 @@ uv run python src/manage.py procrastinate worker -q default,whatsapp --concurren
 
 ## What to do when the WhatsApp number is banned
 
-Symptoms: sends fail for every user, WaSender shows the session as disconnected or banned, `outbox: gave up` warnings in the worker log.
+Symptoms: sends fail for every user, the WAHA dashboard shows the session as `FAILED`, `outbox: gave up` warnings in the worker log.
 
-1. Switch to the backup number (this takes effect on the next send, no restart):
-   ```bash
-   uv run python src/manage.py switch_channel backup
-   ```
-   It refuses if `WASENDER_BACKUP_API_KEY` is not set. It writes a `channel.switched` audit row.
-2. In the WaSender dashboard, set the backup session's webhook URL to `/webhooks/whatsapp` with the secret in `WASENDER_BACKUP_WEBHOOK_SECRET` (the webhook accepts either secret).
-3. Post the backup number to the partner group admins (the people who run the WhatsApp groups where the bot listens), so they can add it to their groups and tell members.
-4. When the primary number is usable again: `switch_channel primary`.
-
-The bot only answers people who wrote to it in the last 24 hours (`REPLY_WINDOW_HOURS`). After a switch, users who talk to the old number are not reachable from the new one until they write to it.
-
-Settings: `WASENDER_API_KEY`, `WASENDER_BACKUP_API_KEY`, `WASENDER_BACKUP_WEBHOOK_SECRET`, `WASENDER_ACTIVE_SESSION` (the default before any switch; `switch_channel` overrides it from then on).
+1. During a temporary ban, do **not** re-pair; wait for it to expire. Repeated bans can become permanent.
+2. If the ban is permanent, log the session out in the WAHA dashboard and link a new number (docs/integrations/waha.md). There is no automatic failover (ADR-028).
 
 ## Outbound limits
 
@@ -55,7 +45,7 @@ Postgres database. Both services build the same `Dockerfile`; the worker overrid
 4. **Fill the variables** (table below). `SECRET_KEY` is generated for you; `DATABASE_URL` is wired to the blueprint database.
 5. **Wait for the first deploy.** The pre-deploy command runs `migrate`, which also enables the `vector` extension (Render Postgres allows `CREATE EXTENSION vector`) and creates the Procrastinate tables and the cache table. The health check is `GET /healthz`.
 6. **Create the first moderator** from the web service's Render shell (see "Moderator access").
-7. **WaSender**: set the primary session's webhook URL to `https://<your host>/webhooks/whatsapp` and its secret to the same value as `WASENDER_WEBHOOK_SECRET`. Do the same for the backup session with `WASENDER_BACKUP_WEBHOOK_SECRET` (ban procedure above).
+7. **WAHA**: run it somewhere the app can reach ([DECIDE], ADR-028), point its webhook at `https://<your host>/webhooks/whatsapp` with the same HMAC secret as `WAHA_WEBHOOK_HMAC_SECRET`, and link the phone (docs/integrations/waha.md).
 8. **Consent first**: for every partner group, record the admin's consent in the admin (Groups > Partner groups: admin number, when the notice was confirmed) **before** adding the bot's number to that group. The bot leaves groups that have no consent record.
 9. **Verify** `TRUSTED_PROXY_COUNT`, R2 encryption and a test backup (sections below), and trigger a Sentry test event (see "Monitoring").
 
@@ -69,8 +59,7 @@ Prod settings (`tchekam.settings.prod`, selected by `DJANGO_SETTINGS_MODULE`) re
 | `ALLOWED_HOSTS` | Required. Comma-separated hostnames, e.g. `tchekam-web.onrender.com,bot.example.org`. |
 | `DATABASE_URL` | Required. Wired to the blueprint database. |
 | `S3_ENDPOINT_URL`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | Required. R2. `S3_REGION=auto` and `S3_SSE=true` come from the blueprint. |
-| `WASENDER_API_KEY`, `WASENDER_WEBHOOK_SECRET` | Required. Primary WhatsApp number. |
-| `WASENDER_BACKUP_API_KEY`, `WASENDER_BACKUP_WEBHOOK_SECRET` | Needed for failover (`switch_channel backup`, `WASENDER_ACTIVE_SESSION=backup`). |
+| `WAHA_BASE_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_HMAC_SECRET` | Required. The WAHA server and the key it signs webhooks with. |
 | `TERMS_URL` | Required. Privacy policy and terms page. |
 | `HELP_URL` | Optional. Empty omits the "More help" line. Add it in the dashboard if wanted. |
 | `REPORTER_KEY_SECRET` | Required. Set once, never rotate (see "Keys and secrets"). |
@@ -85,7 +74,7 @@ Prod settings (`tchekam.settings.prod`, selected by `DJANGO_SETTINGS_MODULE`) re
 
 Never set the `*_BACKEND` variables (`AI_BACKEND`, `SPEECH_BACKEND`, `WEB_SEARCH_BACKEND`, `MESSAGING_CHANNEL`, `OBJECT_STORE_BACKEND`) to `fake` or `memory` in production; their defaults are the real providers.
 
-Both services need the full list (the worker calls OpenRouter, SerpAPI, Cloud Vision and WaSender too). Because Render does not support `sync: false` in env groups, the secret list is repeated on web and worker; a test keeps the two identical. When you add a required variable to `settings/prod.py`, add it to `render.yaml` (a test fails otherwise) and to Render's dashboard.
+Both services need the full list (the worker calls OpenRouter, SerpAPI, Cloud Vision and WAHA too). Because Render does not support `sync: false` in env groups, the secret list is repeated on web and worker; a test keeps the two identical. When you add a required variable to `settings/prod.py`, add it to `render.yaml` (a test fails otherwise) and to Render's dashboard.
 
 ### Web image search (ADR-027)
 
@@ -210,8 +199,8 @@ Expected output: `AES256`. If it prints `None`, treat the bucket as unencrypted:
 
 Provider keys can be rotated without downtime. For each: create the new key at the provider, update the variable on **both** web and worker in the Render dashboard (saving triggers a redeploy), check the service works, then revoke the old key.
 
-- `WASENDER_API_KEY` / `WASENDER_BACKUP_API_KEY`: the key for the session. Verify with a message to the bot.
-- `WASENDER_WEBHOOK_SECRET` / `WASENDER_BACKUP_WEBHOOK_SECRET`: change it in Render and in the WaSender session's webhook settings at about the same time. The webhook accepts either configured secret, so rotate one session at a time; deliveries signed with the old secret are rejected (fail closed) and WaSender retries them.
+- `WAHA_API_KEY`: change it on the WAHA server and in the app together. Verify with a message to the bot.
+- `WAHA_WEBHOOK_HMAC_SECRET`: same, on both sides; deliveries signed with the old secret are rejected (fail closed) and WAHA retries them.
 - `SERPAPI_API_KEY`, `GOOGLE_VISION_API_KEY`, `OPENROUTER_API_KEY`: swap and redeploy. A bad key shows up as failing checks (Sentry events and worker log lines), not as a startup error.
 - `S3_ACCESS_KEY` / `S3_SECRET_KEY`: create a second R2 token, swap, verify with the SSE check above, delete the old token.
 - `SENTRY_DSN`: swap and redeploy; the old DSN can be disabled in Sentry.
@@ -225,14 +214,14 @@ Provider keys can be rotated without downtime. For each: create the new key at t
 ## Monitoring
 
 - **Sentry** receives unhandled errors from web and worker. Events are scrubbed before they leave the process: `send_default_pii` is off, request bodies, headers, cookies, the user and local variables are dropped, and phone numbers in messages, exceptions and breadcrumbs are masked. Do not add `extra` data that contains message text.
-- **SDK version**: `sentry-sdk` is pinned to `>=2.0,<3`. Version 3.x removed `send_default_pii` and `include_local_variables` (init raises `TypeError`, which would stop settings loading); moving to 3.x means switching to its `data_collection` API and scrubbing spans with `before_send_span`. Request headers must stay dropped: `X-Webhook-Signature` carries the WaSender secret in plain text and is not on Sentry's sensitive-header list.
+- **SDK version**: `sentry-sdk` is pinned to `>=2.0,<3`. Version 3.x removed `send_default_pii` and `include_local_variables` (init raises `TypeError`, which would stop settings loading); moving to 3.x means switching to its `data_collection` API and scrubbing spans with `before_send_span`. Request headers must stay dropped: they are not needed and can carry credentials.
 - **Tracing is off** (`SENTRY_TRACES_SAMPLE_RATE` = 0). Spans and transactions bypass `before_send`, so they would not be scrubbed.
 - **Test event**: in the Render shell run `python src/manage.py shell -c "import sentry_sdk; sentry_sdk.capture_message('deploy test'); sentry_sdk.flush()"` and check it arrives in Sentry with `environment=production` and the release set to the commit.
 - **Health**: Render pings `/healthz` (a `SELECT 1`). A failing check blocks a deploy.
 - **Worker**: look for `outbox: gave up` warnings (channel trouble, see the ban procedure) and failed `core.backup_database` jobs.
 
 **Summary of what to remember:**
-`REPORTER_KEY_SECRET` (never rotate, see ADR-013), `SECRET_KEY` (rotation resets login counters), R2 server-side encryption (`S3_SSE`), rotating the WaSender keys.
+`REPORTER_KEY_SECRET` (never rotate, see ADR-013), `SECRET_KEY` (rotation resets login counters), R2 server-side encryption (`S3_SSE`), rotating the WAHA keys.
 
 ## Retention
 
@@ -243,12 +232,12 @@ The nightly job `retention.run` (02:00 Africa/Douala, on the `default` queue) ap
 - A rule that failed is listed under `errors` in the audit row and in the worker log (class name only); the other rules still ran, and the next night retries it.
 - Legal hold (police or court request): in the admin, select the report, the number (Phone numbers) or the user (Bot users, searched by exact number) and use "Place on legal hold" (superusers, or staff given the `retention | Can place or release a legal hold` permission). Nothing about it is deleted until "Release legal hold". Both are audit-logged. A held user cannot be deleted.
 - Never rotate `REPORTER_KEY_SECRET`: reporter identities, the trust kept after erasure and the subject references of old rejected reports are keyed by it.
-# Conversational agent (disabled until release gates pass)
+# Conversational agent (on by default)
 
 The implementation ledger is `docs/features/tchek-am-agent/ISSUES.md`; model/provider
-eligibility is recorded in `CAPABILITIES.md`. Installing migrations does not enable the
-agent. `AGENT_ENABLED=False`, no runtime `AgentControl` cohort and empty role policies
-keep current routing. Never treat the contract suite or missing-key run as live release
+eligibility is recorded in `CAPABILITIES.md`. The agent is on unless the runtime
+`AgentControl` switch is turned off. Without memory and operation keys, messages keep
+the menu routing; paid model calls also need role policies and budgets. Never treat the contract suite or missing-key run as live release
 evidence. OpenRouter supplies all AI/transcription flows; image search uses SerpAPI and Cloud Vision (ADR-027).
 
 After acceptance, run inference in a separate process so it cannot exhaust messaging:
@@ -263,8 +252,9 @@ not message text, media or transcripts. Use the agent run/outbox status and age 
 on oldest pending work, processing latency, queue wait and recovery exhaustion.
 
 Superusers can manage the singleton **Agent control** in the OTP-protected Django admin:
-explicit pilot users, rollout percentage, enabled and vision enabled. The environment
-master switch is an additional prerequisite. Disabling the runtime switch discards
+enabled (on by default, including when no row exists) and vision enabled (off by
+default). There is no pilot list or rollout percentage: unless the switch is off,
+every unblocked user in a supported language gets the agent. Disabling the runtime switch discards
 pending/running work and cancels pending deliveries; re-enabling cannot revive them.
 Role policies, memory keys and spending limits must be configured. Missing keys,
 per-call bounds, positive daily/monthly budgets or endpoint lists deny paid calls.

@@ -41,6 +41,44 @@ services:
       - echo "s3.bucket.create -name tchekam-evidence" | weed shell -master=s3:9333
     restart: "no"
 
+  # WhatsApp for local testing (docs/integrations/waha.md):
+  #   docker compose --profile whatsapp up -d
+  waha:
+    profiles: ["whatsapp"]
+    image: devlikeapro/waha:latest-2026.11.1
+    environment:
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WAHA_API_KEY: ${WAHA_API_KEY:-}
+      WAHA_DASHBOARD_ENABLED: "true"
+      WAHA_DASHBOARD_USERNAME: admin
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:-}
+      WHATSAPP_SWAGGER_ENABLED: "false"
+      WHATSAPP_START_SESSION: default
+      WHATSAPP_RESTART_ALL_SESSIONS: "True"
+      # Django runs on the host, outside Docker.
+      WHATSAPP_HOOK_URL: http://host.docker.internal:8000/webhooks/whatsapp
+      WHATSAPP_HOOK_EVENTS: message
+      WHATSAPP_HOOK_HMAC_KEY: ${WAHA_WEBHOOK_HMAC_SECRET:-}
+      WHATSAPP_DOWNLOAD_MEDIA: "true"
+      WHATSAPP_FILES_LIFETIME: "86400"
+      WAHA_SESSION_CONFIG_IGNORE_STATUS: "true"
+      # Sync as little chat history as possible. These only apply before the first pairing.
+      WAHA_GOWS_DEVICE_REQUIRE_FULL_SYNC: "false"
+      WAHA_GOWS_DEVICE_HISTORY_SYNC_FULL_SYNC_DAYS_LIMIT: "7"
+      WAHA_GOWS_DEVICE_HISTORY_SYNC_RECENT_SYNC_DAYS_LIMIT: "1"
+      WAHA_GOWS_DEVICE_HISTORY_SYNC_INITIAL_SYNC_MAX_MESSAGES_PER_CHAT: "10"
+      WAHA_GOWS_DEVICE_HISTORY_SYNC_FULL_SYNC_SIZE_MB_LIMIT: "64"
+      WAHA_GOWS_DEVICE_HISTORY_SYNC_STORAGE_QUOTA_MB: "128"
+    ports:
+      - "127.0.0.1:3008:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - wahasessions:/app/.sessions
+      - wahamedia:/app/.media
+
 volumes:
   pgdata:
   s3data:
+  wahasessions:
+  wahamedia:

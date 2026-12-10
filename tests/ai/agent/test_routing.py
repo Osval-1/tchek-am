@@ -3,10 +3,10 @@ from unittest.mock import patch
 import pytest
 from django.db import transaction
 
-from tchekam.ai.models import AgentRun
+from tchekam.ai.models import AgentControl, AgentRun
 from tchekam.conversations.models import Conversation
 from tchekam.conversations.router import Context, route
-from tchekam.messaging.parser import parse_wasender_payload
+from tchekam.messaging.parser import parse_payload
 
 pytestmark = pytest.mark.django_db
 
@@ -32,7 +32,7 @@ def test_routing_matrix(make_run, actor, kind, text, agent):
     event = source.inbound
     source.delete()  # fixture creates a stored inbound; the router must create the run itself
     conv = Conversation.objects.get(user=actor)
-    context = Context(actor, conv, parse_wasender_payload(event.payload))
+    context = Context(actor, conv, parse_payload(event.payload))
     with transaction.atomic(), patch("tchekam.conversations.router.dispatch", return_value=[]):
         route(context)
     assert AgentRun.objects.filter(inbound=event).exists() is agent
@@ -41,10 +41,10 @@ def test_routing_matrix(make_run, actor, kind, text, agent):
         assert set(context.jobs[0][1]) == {"run_id", "queue", "lock"}
 
 
-def test_agent_off_preserves_embedded_number_shortcut(make_run, actor, settings):
-    settings.AGENT_ENABLED = False
+def test_agent_off_preserves_embedded_number_shortcut(make_run, actor):
+    AgentControl.objects.filter(pk=1).update(enabled=False)
     run = make_run("Check 677123456 please")
-    msg = parse_wasender_payload(run.inbound.payload)
+    msg = parse_payload(run.inbound.payload)
     run.delete()
     with patch("tchekam.conversations.router.dispatch", return_value=[]) as dispatch:
         route(Context(actor, Conversation.objects.get(user=actor), msg))
@@ -53,7 +53,7 @@ def test_agent_off_preserves_embedded_number_shortcut(make_run, actor, settings)
 
 def test_active_flow_is_never_agent(make_run, actor):
     run = make_run("And what now?")
-    msg = parse_wasender_payload(run.inbound.payload)
+    msg = parse_payload(run.inbound.payload)
     run.delete()
     conv = Conversation.objects.get(user=actor)
     conv.flow = "await_number"

@@ -24,7 +24,7 @@ from tchekam.identifiers.models import get_or_create_account_name, get_or_create
 from tchekam.imaging import webcheck
 from tchekam.messaging.channel import ChannelError, MediaTooLarge, get_channel
 from tchekam.messaging.models import InboundEvent
-from tchekam.messaging.parser import parse_wasender_payload
+from tchekam.messaging.parser import parse_payload
 from tchekam.speech.base import get_speech_to_text
 
 from . import flow, hooks, notify
@@ -120,7 +120,7 @@ def _fetch(report_id: int, message_id: str, kind: str) -> _Stored | str | None:
     if Evidence.objects.filter(report=report).count() >= flow.MAX_ITEMS:
         return "report.limit_items"
     event = InboundEvent.objects.filter(message_id=message_id).first()
-    msg = parse_wasender_payload(event.payload) if event else None
+    msg = parse_payload(event.payload) if event else None
     if msg is None or msg.kind != kind or kind not in flow.MEDIA_KINDS:
         return FAILED
     if msg.sender_phone != report.reporter.wa_phone.lstrip("+"):

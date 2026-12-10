@@ -32,8 +32,7 @@ class AICallLogAdmin(admin.ModelAdmin):
 
 @admin.register(AgentControl)
 class AgentControlAdmin(admin.ModelAdmin):
-    list_display = ("id", "enabled", "vision_enabled", "rollout_percentage")
-    filter_horizontal = ("pilot_users",)
+    list_display = ("id", "enabled", "vision_enabled")
 
     def has_change_permission(self, request, obj=None):
         return request.user.is_superuser
@@ -54,5 +53,4 @@ class AgentControlAdmin(admin.ModelAdmin):
             obj,
             enabled=obj.enabled,
             vision_enabled=obj.vision_enabled,
-            percentage=obj.rollout_percentage,
         )

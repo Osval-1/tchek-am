@@ -1,6 +1,5 @@
-"""WaSender `group_metadata`, cached: at most one provider call per group per day.
+"""Group metadata from the messaging channel, cached: at most one call per group per day.
 
-The provider allows 10 calls a minute and 500 a day per session (docs/integrations/wasender.md).
 Only the subject and the member count are kept; the participant list (numbers of people who
 never used the bot) is read for its length and dropped.
 """

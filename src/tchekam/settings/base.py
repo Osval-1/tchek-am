@@ -109,17 +109,13 @@ S3_REGION = env("S3_REGION", default="us-east-1")
 # Off by default: local SeaweedFS may not support SSE. Prod turns it on.
 S3_SSE = env.bool("S3_SSE", default=False)
 
-# Messaging: "wasender" (real provider) or "fake" (tests, offline dev).
-MESSAGING_CHANNEL = env("MESSAGING_CHANNEL", default="wasender")
-WASENDER_API_KEY = env("WASENDER_API_KEY", default="")
-WASENDER_BASE_URL = env("WASENDER_BASE_URL", default="https://www.wasenderapi.com/api")
-# Empty means the webhook rejects every request (fail closed).
-WASENDER_WEBHOOK_SECRET = env("WASENDER_WEBHOOK_SECRET", default="")
-# Failover (ISSUES.md Issue 23): a second WhatsApp number. `switch_channel` overrides the
-# active session in the database; this setting is the default before any switch.
-WASENDER_ACTIVE_SESSION = env("WASENDER_ACTIVE_SESSION", default="primary")  # primary | backup
-WASENDER_BACKUP_API_KEY = env("WASENDER_BACKUP_API_KEY", default="")
-WASENDER_BACKUP_WEBHOOK_SECRET = env("WASENDER_BACKUP_WEBHOOK_SECRET", default="")
+# Messaging: "waha" (self-hosted WhatsApp, GOWS engine) or "fake" (tests, offline dev).
+MESSAGING_CHANNEL = env("MESSAGING_CHANNEL", default="waha")
+WAHA_BASE_URL = env("WAHA_BASE_URL", default="http://localhost:3008")
+WAHA_API_KEY = env("WAHA_API_KEY", default="")
+WAHA_SESSION = env("WAHA_SESSION", default="default")
+# Shared with WAHA, which signs every webhook with it. Empty rejects every request.
+WAHA_WEBHOOK_HMAC_SECRET = env("WAHA_WEBHOOK_HMAC_SECRET", default="")
 # Wrap the channel in SafeChannel (rate limits, typing, reply-only). Tests turn it off.
 CHANNEL_SAFEGUARDS = env.bool("CHANNEL_SAFEGUARDS", default=True)
 # Global outbound budget across all workers; the per-recipient limit is fixed in messaging.limiter.
@@ -138,7 +134,7 @@ LOGGING = {
     "filters": {"redact": {"()": "tchekam.core.RedactingFilter"}},
     "handlers": {"console": {"class": "logging.StreamHandler", "filters": ["redact"]}},
     "root": {"handlers": ["console"], "level": "INFO"},
-    # httpx logs every request URL at INFO, and URLs can carry message ids (WaSender media).
+    # httpx logs every request URL at INFO, and URLs can carry message ids (media files).
     "loggers": {
         "httpx": {"level": "WARNING"},
         "httpx2": {"level": "WARNING"},
@@ -159,8 +155,7 @@ REVIEW_ETA_HOURS = env.int("REVIEW_ETA_HOURS", default=24)
 # Image embeddings: "openclip" (needs the `ml` extra) or "fake" (tests, CI, offline dev).
 EMBEDDER_BACKEND = env("EMBEDDER_BACKEND", default="openclip")
 
-# Conversational agent. Missing policy, budgets, keys or runtime cohort fail closed.
-AGENT_ENABLED = env.bool("AGENT_ENABLED", default=False)
+# Conversational agent, on by default. Missing policy, budgets or keys fail closed.
 AGENT_LANGUAGES = env.list("AGENT_LANGUAGES", default=["fr", "en"])
 AGENT_VISION_ENABLED = env.bool("AGENT_VISION_ENABLED", default=False)
 OPENROUTER_MODEL = env("OPENROUTER_MODEL", default="deepseek/deepseek-v4.1-flash-1017")

@@ -29,7 +29,7 @@ from tchekam.imaging.models import Image, ImageSighting
 from tchekam.messaging import hooks
 from tchekam.messaging.channel import ChannelError, InboundMessage, get_channel
 from tchekam.messaging.models import InboundEvent
-from tchekam.messaging.parser import parse_wasender_payload
+from tchekam.messaging.parser import parse_payload
 
 from .models import PartnerGroup, UnconsentedGroupLeave
 from .optout import is_opted_out, lock_poster, poster_key
@@ -104,7 +104,7 @@ def _queue_ingest(msg: InboundMessage) -> bool:
 
 def _group_image(message_id: str) -> tuple[InboundMessage, str, str] | None:
     event = InboundEvent.objects.filter(message_id=message_id).first()
-    msg = parse_wasender_payload(event.payload) if event else None
+    msg = parse_payload(event.payload) if event else None
     if msg is None or msg.chat_type != "group" or msg.kind != "image":
         return None
     poster = _poster(msg)
@@ -152,7 +152,7 @@ def ingest_group_image(message_id: str) -> None:
     finally:
         try:
             event = InboundEvent.objects.filter(message_id=message_id).first()
-            msg = parse_wasender_payload(event.payload) if event else None
+            msg = parse_payload(event.payload) if event else None
             if msg is not None:
                 _scrub_unless_held(msg)
         except Exception as exc:  # the nightly retention run scrubs it anyway

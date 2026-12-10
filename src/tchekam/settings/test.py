@@ -16,7 +16,7 @@ WEB_SEARCH_BACKEND = ["fake"]
 WEB_SEARCH_BUDGETS = {"fake": 1000}
 SERPAPI_API_KEY = ""
 GOOGLE_VISION_API_KEY = ""
-WASENDER_WEBHOOK_SECRET = "test-webhook-secret"
+WAHA_WEBHOOK_HMAC_SECRET = "test-webhook-secret"
 REPORTER_KEY_SECRET = "test-reporter-key"
 # Fast and per-test isolated; base/prod use the shared DatabaseCache.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

@@ -23,7 +23,7 @@
 | Speech-to-text (voice notes) | **OpenRouter `openai/whisper-large-v3`**, behind `SpeechToText` (ADR-026) | Uses the same OpenRouter key and documented STT ZDR routing. WhatsApp OGG/Opus is supported; users confirm fields and moderators can play evidence. Agent audio is bounded to 120 seconds. |
 | Image similarity | `imagehash` (pHash/dHash) + **open_clip** ViT-B/32 or SigLIP embeddings (CPU is fine at MVP volume) | pHash catches near-identical copies; embeddings catch crops, edits and the same product shot differently |
 | Phone numbers | `phonenumbers` (libphonenumber) + our own CM prefix-to-operator table | Normalise every number to E.164 |
-| WhatsApp | **WaSender** (unofficial, WhatsApp Web-style session) for the pilot, behind a `MessagingChannel` interface. A `MetaCloudApiChannel` implementation comes later. | No company or verification needed, and it can join groups. It can be banned without warning, so the adapter, backup number and switch-over rule are required (PRD §7). Text-only menus. |
+| WhatsApp | **WAHA** (self-hosted, GOWS engine; unofficial, WhatsApp Web-style session) behind a `MessagingChannel` interface (ADR-028). A `MetaCloudApiChannel` implementation comes later. | No company or verification needed, and it can join groups. It can be banned without warning. Text-only menus. |
 | Local dev | `uv`, Docker Compose (Postgres+pgvector, MinIO), ngrok / Cloudflare Tunnel for the webhook | |
 | Hosting | **Render, Frankfurt region** (decided 23 Nov 2026): web service + background worker + managed Postgres with pgvector. **Cloudflare R2** (EU jurisdiction) for object storage. Sentry for errors. | Almost no server work for a solo founder. Plain Docker + Postgres keeps us portable to a VPS or in-country hosting later. |
 
@@ -35,7 +35,7 @@
  WhatsApp user
       │
       ▼
- WaSender (gateway)──webhook──► ┌───────────────────────────── Django app ─────────────────────────────┐
+ WAHA     (gateway)──webhook──► ┌───────────────────────────── Django app ─────────────────────────────┐
       ▲                       │  /webhooks/whatsapp  (verify signature → store raw event → enqueue)   │
       │                       │  /admin              (moderation dashboard: Django admin + views)      │
       │ send messages         │  /s/<seller>         (Phase 2: public seller profile / badge page)     │
@@ -54,7 +54,7 @@
 
 | App | Responsibility |
 |---|---|
-| `messaging` | The `MessagingChannel` interface (`send_text`, `send_image`, `download_media`, `parse_inbound`) and the `WaSenderChannel` implementation. Webhook authentication (shared secret/signature per WaSender docs), idempotent `InboundEvent` storage, outbound rate limiter with typing delays, and failover to the backup number. **No other module imports WaSender code.** |
+| `messaging` | The `MessagingChannel` interface (`send_text`, `send_image`, `download_media`) and the `WahaChannel` implementation. HMAC webhook authentication, idempotent `InboundEvent` storage, outbound rate limiter with typing delays. **No other module imports WAHA code.** |
 | `groups` | F8 group listening: partner-group registry (admin, consent date, status), group-message intake, image → `imaging` pipeline, poster opt-out |
 | `conversations` | Per-user session state machine: language, current flow (check / report / appeal), step and partial data, 24 h window tracking. Input routing (number? image? text?). |
 | `identifiers` | Canonical entities: `PhoneNumber`, `AccountName` (MoMo/OM holder name, normalised), `Image`. Normalisation and operator lookup. |
@@ -97,7 +97,7 @@ The **status band** is computed on demand (and cached) from `ReportSubject` → 
 ## 6. Key flows
 
 ### 6.1 Inbound message
-1. WaSender POSTs to `/webhooks/whatsapp`. Group messages are routed to `groups`, and 1:1 messages continue below. We verify the signature, insert `InboundEvent` (unique on the message id, so retries are idempotent), enqueue `process_inbound(event_id)` and return 200 within ~100 ms.
+1. WAHA POSTs to `/webhooks/whatsapp`. Group messages are routed to `groups`, and 1:1 messages continue below. We verify the signature, insert `InboundEvent` (unique on the message id, so retries are idempotent), enqueue `process_inbound(event_id)` and return 200 within ~100 ms.
 2. The worker loads `Conversation`. If a flow is in progress, it continues that step. Otherwise the router classifies the input:
    - contains a CM number → **check number**
    - image → ask "Product photo or scam evidence?" (interactive buttons)
@@ -120,7 +120,7 @@ Django admin with a custom **review page**: evidence gallery, AI fields next to 
 - `User.wa_id` and phone numbers of *reporters* are never included in check responses. Masked account names only.
 - Moderators get 2FA, roles (moderator / admin) and least privilege.
 - Secrets live in environment variables or the platform's secret store. We rotate the WhatsApp system-user token.
-- **Hosting region (decided):** EU (Frankfurt). Data leaves Cameroon whatever we host, through WaSender and WhatsApp/Meta, OpenRouter/its serving providers, SerpAPI and Google Cloud Vision, so the lawyer must approve cross-border transfer under Law 2024/017 regardless. Every foreign processor is listed in the privacy notice. We move to in-country hosting only if the law requires the database itself to stay in Cameroon.
+- **Hosting region (decided):** EU (Frankfurt). Data leaves Cameroon whatever we host, through WhatsApp/Meta, OpenRouter/its serving providers, SerpAPI and Google Cloud Vision, so the lawyer must approve cross-border transfer under Law 2024/017 regardless. Every foreign processor is listed in the privacy notice. We move to in-country hosting only if the law requires the database itself to stay in Cameroon.
 - **Retention (decided 23 Nov 2026)**, enforced by a nightly `retention` job; every deletion is written to the audit log:
   | Data | Kept for |
   |---|---|

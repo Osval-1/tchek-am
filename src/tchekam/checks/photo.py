@@ -26,7 +26,7 @@ from tchekam.imaging.models import Image, ImageSighting
 from tchekam.imaging.search import Match, find_similar
 from tchekam.messaging.channel import ChannelError, get_channel
 from tchekam.messaging.models import InboundEvent
-from tchekam.messaging.parser import parse_wasender_payload
+from tchekam.messaging.parser import parse_payload
 
 from .limits import check_allowed
 from .models import CheckLog
@@ -90,7 +90,7 @@ def after_first_reply(user: BotUser, image: Image) -> None:
 
 def _download(user: BotUser, message_id: str) -> bytes | None:
     event = InboundEvent.objects.filter(message_id=message_id).first()
-    msg = parse_wasender_payload(event.payload) if event else None
+    msg = parse_payload(event.payload) if event else None
     if msg is None or msg.kind != "image" or msg.sender_phone != user.wa_phone.lstrip("+"):
         return None  # unknown message, or one this user did not send
     try:

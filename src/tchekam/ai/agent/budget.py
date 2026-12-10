@@ -72,7 +72,7 @@ def settle(reservation_id: int, actual: int | None) -> None:
                 reservation.status = "overrun"
                 from tchekam.ai.models import AgentControl
 
-                AgentControl.objects.filter(pk=1).update(enabled=False)
+                AgentControl.objects.update_or_create(pk=1, defaults={"enabled": False})
                 from .retention import stop_all
 
                 stop_all()

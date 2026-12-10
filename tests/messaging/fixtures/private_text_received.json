@@ -1,17 +1,18 @@
 {
-  "event": "messages.received",
-  "timestamp": 1633456789,
-  "data": {
-    "messages": {
-      "key": {
-        "id": "MSG-PRIV-1",
-        "fromMe": false,
-        "remoteJid": "123456789012345@lid",
-        "cleanedSenderPn": "237670000001"
+  "event": "message",
+  "session": "default",
+  "payload": {
+    "id": "MSG-PRIV-1",
+    "from": "123456789012345@lid",
+    "fromMe": false,
+    "timestamp": 1633456789,
+    "body": "Hello bot",
+    "hasMedia": false,
+    "_data": {
+      "Info": {
+        "SenderAlt": "237670000001@s.whatsapp.net"
       },
-      "messageBody": "Hello bot",
-      "message": {"conversation": "Hello bot"},
-      "messageTimestamp": 1633456789
+      "Message": {}
     }
   }
 }

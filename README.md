@@ -37,6 +37,10 @@ uv run pytest               # needs the db service running
 
 Health check: `GET http://localhost:8000/healthz`. Deployment (Docker image, `render.yaml`, backups): see [docs/runbook.md](docs/runbook.md).
 
+## WhatsApp (local)
+
+See [docs/integrations/waha.md](docs/integrations/waha.md) to run WAHA and link a phone.
+
 ## Background tasks
 
 Tasks are registered with `tchekam.core.tasks.register("name")` in an app's `tasks.py` and

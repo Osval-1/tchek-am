@@ -614,3 +614,15 @@ exceeded around a month boundary.
 - **Company registration / legal entity:** on hold (see ADR-011).
 - **To confirm with the lawyer:** Law 2024/017 (cross-border transfer, group-listening data, sensitive ID data in Phase 2), defamation exposure of the band wording, and whether Cameroon's 2010 cybersecurity law can back the false-report warning.
 - **To verify:** each operator's number-recycling rules (input to ADR-007), and current SerpAPI and Cloud Vision pricing, limits and terms.
+
+---
+
+## ADR-028: WAHA (GOWS) replaces WaSender
+
+**Date:** 10 Dec 2026. **Status:** accepted for local testing; replaces the WaSender parts of earlier ADRs.
+
+**Decision:** The WhatsApp transport is a self-hosted WAHA container with the GOWS engine, behind the same `MessagingChannel` interface. WaSender code, settings and the two-number failover (`switch_channel`) are removed.
+
+**Why:** No subscription, and the whole loop runs on a laptop without a public tunnel.
+
+**Consequences:** WAHA is unofficial, so the ban risk and the outbound safeguards stay. There is no backup-number failover any more. [DECIDE] Where WAHA runs in production: `render.yaml` only declares the variables, it does not run WAHA.

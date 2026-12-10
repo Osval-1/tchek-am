@@ -88,31 +88,20 @@ def get_channel() -> MessagingChannel:
     return SafeChannel(channel)
 
 
-def _active_wasender_key() -> str:
-    if not settings.WASENDER_BACKUP_API_KEY:
-        return settings.WASENDER_API_KEY  # no backup configured: skip the database read
-    from .models import ChannelState
-
-    if ChannelState.current() == "backup":
-        return settings.WASENDER_BACKUP_API_KEY
-    return settings.WASENDER_API_KEY
-
-
 def _base_channel() -> MessagingChannel:
     backend = settings.MESSAGING_CHANNEL
     if backend == "fake":
         from .fake import FakeChannel
 
         return FakeChannel.instance()
-    if backend == "wasender":
-        # Keyed by API key below, so a failover switch takes effect on the next call.
-        return _wasender_channel(_active_wasender_key(), settings.WASENDER_BASE_URL)
+    if backend == "waha":
+        return _waha_channel(settings.WAHA_API_KEY, settings.WAHA_BASE_URL, settings.WAHA_SESSION)
     raise ValueError(f"Unknown MESSAGING_CHANNEL: {backend!r}")
 
 
 @lru_cache(maxsize=4)
-def _wasender_channel(api_key: str, base_url: str) -> MessagingChannel:
+def _waha_channel(api_key: str, base_url: str, session: str) -> MessagingChannel:
     # One instance per configuration so httpx connection pools are reused across sends.
-    from .wasender import WaSenderChannel
+    from .waha import WahaChannel
 
-    return WaSenderChannel(api_key=api_key, base_url=base_url)
+    return WahaChannel(api_key=api_key, base_url=base_url, session=session)

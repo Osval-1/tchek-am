@@ -56,15 +56,15 @@ def test_group_events_are_scrubbed_after_24_hours(run):
     assert run(rules.group_events) == 1
 
     old.refresh_from_db()
-    stored = old.payload["data"]["messages"]
+    stored = old.payload["payload"]
     assert "237670000077" not in str(old.payload)
-    assert stored["message"] == {}
+    assert "media" not in stored
     assert stored["scrubbed"] is True
-    assert stored["key"]["id"] == old.message_id
+    assert stored["id"] == old.message_id
     fresh.refresh_from_db()
-    assert "cleanedParticipantPn" in fresh.payload["data"]["messages"]["key"]
+    assert "participant" in fresh.payload["payload"]
     private.refresh_from_db()
-    assert private.payload["data"]["messages"]["message"] == {"conversation": "hello"}
+    assert private.payload["payload"]["body"] == "hello"
     assert run(rules.group_events) == 0  # idempotent
 
 
@@ -73,7 +73,7 @@ def test_group_events_still_being_processed_are_not_scrubbed(run):
 
     assert run(rules.group_events) == 0
     pending.refresh_from_db()
-    assert pending.payload["data"]["messages"]["message"]
+    assert pending.payload["payload"]["media"]
 
 
 def _notification(delivered_at):

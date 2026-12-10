@@ -13,6 +13,8 @@ from tchekam.imaging.models import Image, ImageSighting
 from tchekam.messaging.models import InboundEvent
 from tchekam.reports.models import Evidence, Report, ReportSubject
 
+from ..waha_payloads import message
+
 DOUALA = ZoneInfo("Africa/Douala")
 NOW = datetime(2026, 11, 24, 2, 0, tzinfo=DOUALA)
 MINUTE = timedelta(minutes=1)
@@ -75,37 +77,16 @@ def set_time(model, pk, **fields):
 def event(received_at, *, sender="237670000001", group=False, **kw) -> InboundEvent:
     mid = f"EV-{next(_n)}"
     if group:
-        payload = {
-            "event": "messages-group.received",
-            "data": {
-                "messages": {
-                    "key": {
-                        "id": mid,
-                        "fromMe": False,
-                        "remoteJid": "120363000000000001@g.us",
-                        "participant": f"{sender}@s.whatsapp.net",
-                        "cleanedParticipantPn": sender,
-                    },
-                    "message": {"imageMessage": {"url": "https://media", "mediaKey": "k"}},
-                    "redacted": "image",
-                    "messageTimestamp": 1,
-                }
-            },
-        }
+        payload = message(
+            mid,
+            "120363000000000001@g.us",
+            participant=f"{sender}@c.us",
+            media="image/jpeg",
+            timestamp=1,
+        )
+        payload["payload"]["redacted"] = "image"
     else:
-        payload = {
-            "event": "messages.received",
-            "data": {
-                "messages": {
-                    "key": {
-                        "id": mid,
-                        "remoteJid": f"{sender}@s.whatsapp.net",
-                        "cleanedSenderPn": sender,
-                    },
-                    "message": {"conversation": "hello"},
-                }
-            },
-        }
+        payload = message(mid, f"{sender}@c.us", "hello")
     kw.setdefault("status", InboundEvent.Status.PROCESSED)
     e = InboundEvent.objects.create(message_id=mid, event=payload["event"], payload=payload, **kw)
     set_time(InboundEvent, e.pk, received_at=received_at)

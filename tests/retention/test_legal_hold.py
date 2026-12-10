@@ -62,7 +62,7 @@ def _group_event(hold):
     poster = user()
     e = event(OLD, group=True, sender=poster.wa_phone.lstrip("+"))
     _hold(poster if hold == "user" else phone(poster.wa_phone))
-    return lambda: "scrubbed" not in InboundEvent.objects.get(pk=e.pk).payload["data"]["messages"]
+    return lambda: "scrubbed" not in InboundEvent.objects.get(pk=e.pk).payload["payload"]
 
 
 def _notification(hold):
@@ -128,7 +128,7 @@ def _group_intake_scrub(hold):
     poster = user()
     e = event(NOW, group=True, sender=poster.wa_phone.lstrip("+"))
     _hold(poster if hold == "user" else phone(poster.wa_phone))
-    return lambda: "scrubbed" not in InboundEvent.objects.get(pk=e.pk).payload["data"]["messages"]
+    return lambda: "scrubbed" not in InboundEvent.objects.get(pk=e.pk).payload["payload"]
 
 
 def _run_group_intake(now):
@@ -352,7 +352,7 @@ def test_a_sender_hold_spares_only_that_senders_events(group):
 
     assert rule(NOW) == 1
     if group:
-        assert "scrubbed" in InboundEvent.objects.get(pk=other.pk).payload["data"]["messages"]
+        assert "scrubbed" in InboundEvent.objects.get(pk=other.pk).payload["payload"]
     else:
         assert not InboundEvent.objects.filter(pk=other.pk).exists()
     assert InboundEvent.objects.filter(pk=kept.pk).exists()
@@ -365,3 +365,18 @@ def test_a_hold_on_one_report_spares_only_that_report():
     assert rules.drafts(NOW) == 1
     assert Report.objects.filter(pk=held.pk).exists()
     assert not Report.objects.filter(pk=other.pk).exists()
+
+
+@pytest.mark.parametrize("alt", ["{}@s.whatsapp.net", "{}:12@s.whatsapp.net"])
+def test_held_events_match_the_number_behind_a_lid(alt):
+    poster = user()
+    e = event(OLD, sender="123456789012345")
+    e.payload["payload"]["from"] = "123456789012345@lid"
+    e.payload["payload"]["_data"]["Info"] = {"SenderAlt": alt.format(poster.wa_phone.lstrip("+"))}
+    e.save(update_fields=["payload"])
+    other = event(OLD, sender="237699999999")
+    _hold(poster)
+
+    held = [row["pk"] for row in rules._held_events()]
+
+    assert e.pk in held and other.pk not in held

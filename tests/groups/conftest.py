@@ -6,7 +6,7 @@ from django.core.cache import cache
 
 FIXTURES = Path(__file__).resolve().parents[1] / "messaging" / "fixtures"
 GROUP_JID = "120363000000000001@g.us"
-POSTER = "+237670000003"  # cleanedParticipantPn of the group fixtures
+POSTER = "+237670000003"  # the poster in the group fixtures
 
 
 def load(name: str) -> dict:

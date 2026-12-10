@@ -10,7 +10,7 @@ from django.utils import timezone
 from tchekam.ai.models import AgentDelivery, AgentRun
 from tchekam.conversations.models import BotUser, Conversation
 from tchekam.messaging.models import InboundEvent
-from tchekam.messaging.parser import parse_wasender_payload
+from tchekam.messaging.parser import parse_payload
 
 from .context import RunContext
 from .policy import authorize, enabled_for
@@ -19,7 +19,7 @@ from .schemas import AgentDenied
 
 def owned_message(run):
     event = InboundEvent.objects.filter(pk=run.inbound_id).first()
-    msg = parse_wasender_payload(event.payload) if event else None
+    msg = parse_payload(event.payload) if event else None
     if (
         msg is None
         or msg.chat_type != "private"

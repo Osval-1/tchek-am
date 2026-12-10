@@ -1,7 +1,7 @@
-"""Turn a WaSender webhook payload into an InboundMessage.
+"""Turn a WAHA webhook payload into an InboundMessage.
 
-The provider docs contradict themselves (see docs/integrations/wasender.md), so every
-lookup here is defensive: wrong types or missing fields mean "not a message", never a crash.
+Every lookup is defensive: wrong types or missing fields mean "not a message", never a crash.
+The fields under `_data` are specific to the GOWS engine.
 """
 
 import re
@@ -9,14 +9,10 @@ from typing import Any
 
 from .channel import InboundMessage, Kind
 
-MEDIA_KINDS: dict[str, Kind] = {
-    "imageMessage": "image",
-    "audioMessage": "audio",
-    "videoMessage": "other",
-    "documentMessage": "other",
-    "stickerMessage": "other",
-}
-_PHONE_JID_SUFFIX = "@s.whatsapp.net"
+_PHONE_JID_SUFFIXES = ("@c.us", "@s.whatsapp.net")
+_IGNORED_CHAT_SUFFIXES = ("@broadcast", "@newsletter")  # statuses and channels
+_CONTACT_KEYS = ("contactMessage", "contactsArrayMessage")
+_OTHER_MEDIA_KEYS = ("videoMessage", "documentMessage", "stickerMessage")
 
 
 def _dict(value: Any) -> dict:
@@ -27,39 +23,21 @@ def _str(value: Any) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
-def _digits(value: Any) -> str | None:
-    if not isinstance(value, str | int):
+def _phone_from_jid(jid: Any) -> str | None:
+    # Only "<number>@c.us" or "@s.whatsapp.net" encodes a phone number; a "@lid" never does.
+    if isinstance(jid, str) and jid.endswith(_PHONE_JID_SUFFIXES):
+        return re.sub(r"\D", "", jid.split("@")[0].split(":")[0]) or None
+    return None
+
+
+def _timestamp(value: Any) -> int | None:
+    if isinstance(value, bool):
         return None
-    digits = re.sub(r"\D", "", str(value))
-    return digits or None
-
-
-def _timestamp(*candidates: Any) -> int | None:
-    for value in candidates:
-        if isinstance(value, bool):
-            continue
-        if isinstance(value, int):
-            return value
-        if isinstance(value, str) and value.isdigit():
-            return int(value)
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and value.isdigit():
+        return int(value)
     return None
-
-
-def _phone_from_jid(jid: str | None) -> str | None:
-    # Only "<number>@s.whatsapp.net" encodes a phone number; a "@lid" never does.
-    if jid and jid.endswith(_PHONE_JID_SUFFIX):
-        return _digits(jid.removesuffix(_PHONE_JID_SUFFIX).split(":")[0])
-    return None
-
-
-def _envelope(payload: dict) -> dict:
-    data = _dict(payload.get("data"))
-    if "messages" in data:
-        messages = data["messages"]
-        if isinstance(messages, list):
-            messages = messages[0] if messages else None
-        return _dict(messages)
-    return data
 
 
 # Hard cap on inbound text, applied here so no handler (story, edits, checks) ever parses an
@@ -67,81 +45,78 @@ def _envelope(payload: dict) -> dict:
 MAX_TEXT_CHARS = 4000
 
 
-def _content(message: dict, body: str | None) -> tuple[Kind, str | None, dict | None]:
-    """Return (kind, text, media) for the WhatsApp `message` object."""
-    if "contactMessage" in message or "contactsArrayMessage" in message:
-        cards = [_dict(message.get("contactMessage"))]
-        cards += [_dict(c) for c in _dict(message.get("contactsArrayMessage")).get("contacts", [])]
-        vcards = [v for c in cards if (v := _str(c.get("vcard")))]
-        return "contact", "\n".join(vcards) or body, None
-    for key, kind in MEDIA_KINDS.items():
-        descriptor = message.get(key)
-        if isinstance(descriptor, dict):
-            caption = body or _str(descriptor.get("caption"))
-            return kind, caption, {**descriptor, "type": key}
-    text = (
-        body
-        or _str(message.get("conversation"))
-        or _str(_dict(message.get("extendedTextMessage")).get("text"))
-    )
+def _media_type(proto: dict, mimetype: str) -> tuple[Kind, str]:
+    for key in _OTHER_MEDIA_KEYS:
+        if key in proto:
+            return "other", key
+    if "imageMessage" in proto:
+        return "image", "imageMessage"
+    if "audioMessage" in proto or mimetype.startswith("audio/"):
+        return "audio", "audioMessage"
+    if mimetype == "image/webp":
+        return "other", "stickerMessage"
+    if mimetype.startswith("image/"):
+        return "image", "imageMessage"
+    return "other", "documentMessage"
+
+
+def _content(body: dict) -> tuple[Kind, str | None, dict | None]:
+    """Return (kind, text, media)."""
+    text = _str(body.get("body"))
+    proto = _dict(_dict(body.get("_data")).get("Message"))
+    cards = body.get("vCards")
+    vcards = [v for v in cards if _str(v)] if isinstance(cards, list) else []
+    if vcards or any(key in proto for key in _CONTACT_KEYS):
+        return "contact", "\n".join(vcards) or text, None
+    media = _dict(body.get("media"))
+    if media or body.get("hasMedia") is True:
+        mimetype = _str(media.get("mimetype")) or ""
+        kind, media_type = _media_type(proto, mimetype)
+        descriptor: dict[str, Any] = {"type": media_type}
+        if url := _str(media.get("url")):
+            descriptor["url"] = url
+        if mimetype:
+            descriptor["mimetype"] = mimetype
+        return kind, text, descriptor
     return ("text", text, None) if text else ("other", None, None)
 
 
-def parse_wasender_payload(payload: Any) -> InboundMessage | None:
+def parse_payload(payload: Any) -> InboundMessage | None:
     """Return the normalised message, or None for anything we must not act on."""
-    if not isinstance(payload, dict):
+    if not isinstance(payload, dict) or payload.get("event") != "message":
         return None
-    envelope = _envelope(payload)
-    key = _dict(envelope.get("key"))
-    message_id = _str(key.get("id"))
-    if message_id is None or key.get("fromMe") is True:
+    body = _dict(payload.get("payload"))
+    message_id = _str(body.get("id"))
+    chat = _str(body.get("from"))
+    if message_id is None or chat is None or body.get("fromMe") is True:
+        return None
+    if chat.endswith(_IGNORED_CHAT_SUFFIXES):
         return None
 
-    event = _str(payload.get("event")) or ""
-    remote_jid = _str(key.get("remoteJid"))
-    participant = _str(key.get("participant"))
-    is_group = bool(
-        participant
-        or key.get("cleanedParticipantPn")
-        or "group" in event
-        or (remote_jid or "").endswith("@g.us")
-    )
+    participant = _str(body.get("participant"))
+    is_group = bool(participant) or chat.endswith("@g.us")
     if is_group:
-        sender_jid = participant
-        phone = _digits(key.get("cleanedParticipantPn")) or _phone_from_jid(participant)
-    else:
-        sender_jid = remote_jid
-        phone = _digits(key.get("cleanedSenderPn")) or _phone_from_jid(remote_jid)
+        # "false_<group>_<id>_<poster>": drop the poster, so the id we keep names nobody.
+        message_id = "_".join(message_id.split("_")[:3])
+    sender_jid = participant if is_group else chat
+    info = _dict(_dict(body.get("_data")).get("Info"))
+    # With LID addressing the phone number is only in the "alternate" sender field.
+    candidates = (sender_jid, info.get("SenderAlt"), info.get("Sender"))
+    phone = next((p for jid in candidates if (p := _phone_from_jid(jid))), None)
 
-    kind, text, media = _content(_dict(envelope.get("message")), _str(envelope.get("messageBody")))
+    kind, text, media = _content(body)
     return InboundMessage(
         message_id=message_id,
         sender_phone=phone,
         sender_jid=sender_jid,
         chat_type="group" if is_group else "private",
-        group_jid=remote_jid if is_group else None,
+        group_jid=chat if is_group else None,
         kind=kind,
         text=text[:MAX_TEXT_CHARS] if text else text,
         media=media,
-        timestamp=_timestamp(envelope.get("messageTimestamp"), payload.get("timestamp")),
-        raw_event=event,
+        timestamp=_timestamp(body.get("timestamp")),
+        raw_event="message",
     )
-
-
-# Group payloads are stored without any content (ADR-012): only what routing and the image
-# download need. Whitelists, so a field the provider adds later is dropped, not kept.
-_KEY_FIELDS = ("id", "fromMe", "remoteJid", "participant", "cleanedParticipantPn")
-# What decrypt-media needs to fetch and decrypt the file. No caption, thumbnail or contextInfo.
-_IMAGE_MEDIA_FIELDS = (
-    "url",
-    "directPath",
-    "mimetype",
-    "mediaKey",
-    "mediaKeyTimestamp",
-    "fileSha256",
-    "fileEncSha256",
-    "fileLength",
-)
 
 
 def _scalars(source: dict, fields: tuple[str, ...]) -> dict:
@@ -151,43 +126,43 @@ def _scalars(source: dict, fields: tuple[str, ...]) -> dict:
 def storable_payload(payload: dict, msg: InboundMessage) -> dict:
     """The payload as it may be persisted. Private messages are kept as received.
 
-    A group message is rebuilt from scratch: the key, the timestamp, and for an image only the
-    media pointers. Message text, captions, quoted messages, vCards, display names and
-    thumbnails are never stored for anyone in a group.
+    A group message is rebuilt from scratch (ADR-012): ids and the timestamp, and for an image
+    only the file pointer. Message text, captions, quoted messages, vCards, display names and
+    thumbnails are never stored for anyone in a group. Whitelists, so a field the engine adds
+    later is dropped, not kept.
     """
     if msg.chat_type != "group":
         return payload
-    envelope = _envelope(payload)
-    message: dict = {}
-    if msg.kind == "image" and msg.media is not None:
-        descriptor = _dict(_dict(envelope.get("message")).get(msg.media["type"]))
-        message = {msg.media["type"]: _scalars(descriptor, _IMAGE_MEDIA_FIELDS)}
+    body = _dict(payload.get("payload"))
     stored: dict[str, Any] = {
-        "key": _scalars(_dict(envelope.get("key")), _KEY_FIELDS),
-        "message": message,
+        **_scalars(body, ("from", "participant", "fromMe", "timestamp")),
+        "id": msg.message_id,
         "redacted": msg.kind,
     }
-    if msg.timestamp is not None:
-        stored["messageTimestamp"] = msg.timestamp
-    return {"event": msg.raw_event, "data": {"messages": stored}}
+    sender_alt = _scalars(_dict(_dict(body.get("_data")).get("Info")), ("SenderAlt", "Sender"))
+    if sender_alt:
+        stored["_data"] = {"Info": sender_alt}
+    if msg.kind == "image" and msg.media is not None:
+        stored["media"] = _scalars(_dict(body.get("media")), ("url", "mimetype"))
+        stored["hasMedia"] = True
+    return {"event": msg.raw_event, "payload": stored}
 
 
 def scrubbed_group_payload(payload: Any) -> dict | None:
-    """A stored group payload minus the poster and the media pointers, or None if `payload`
+    """A stored group payload minus the poster and the media pointer, or None if `payload`
     is not a redacted group payload (or is already scrubbed).
 
     Used once a group message is known not to need ingesting (ISSUES.md Issue 20 follow-up c).
     Keeps the message id, the group jid, the kind marker and the timestamp.
     """
-    stored = _dict(_dict(_dict(payload).get("data")).get("messages"))
+    stored = _dict(_dict(payload).get("payload"))
     if "redacted" not in stored or stored.get("scrubbed") is True:
         return None
-    scrubbed: dict[str, Any] = {
-        "key": _scalars(_dict(stored.get("key")), ("id", "fromMe", "remoteJid")),
-        "message": {},
-        "redacted": stored["redacted"],
-        "scrubbed": True,
+    return {
+        "event": payload.get("event"),
+        "payload": {
+            **_scalars(stored, ("id", "from", "fromMe", "timestamp")),
+            "redacted": stored["redacted"],
+            "scrubbed": True,
+        },
     }
-    if "messageTimestamp" in stored:
-        scrubbed["messageTimestamp"] = stored["messageTimestamp"]
-    return {"event": payload.get("event"), "data": {"messages": scrubbed}}

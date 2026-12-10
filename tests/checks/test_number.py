@@ -16,6 +16,8 @@ from tchekam.reports.models import Report, ReportSubject
 from tchekam.reputation import appeals_hook
 from tchekam.reputation.facts import AppealState
 
+from ..waha_payloads import message
+
 pytestmark = pytest.mark.django_db
 
 SENDER = "237670000099"
@@ -38,26 +40,8 @@ def asker(fake_channel):
         fake_channel.reset()
         cache.clear()  # reports are seeded through the ORM, which does not invalidate bands
         n = next(_ids)
-        payload = {
-            "event": "messages.received",
-            "timestamp": 1633456789,
-            "data": {
-                "messages": {
-                    "key": {
-                        "id": f"CHK-{n}",
-                        "fromMe": False,
-                        "remoteJid": "123456789012345@lid",
-                        "cleanedSenderPn": phone,
-                    },
-                    "messageBody": text,
-                    "message": {"conversation": text},
-                    "messageTimestamp": 1633456789,
-                }
-            },
-        }
-        event = InboundEvent.objects.create(
-            message_id=f"CHK-{n}", event=payload["event"], payload=payload
-        )
+        payload = message(f"CHK-{n}", "123456789012345@lid", text, phone=phone)
+        event = InboundEvent.objects.create(message_id=f"CHK-{n}", event="message", payload=payload)
         process_inbound(event_id=event.pk)
         return [m["text"] for m in fake_channel.sent if m["type"] == "text"]
 

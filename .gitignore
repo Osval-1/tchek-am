@@ -18,3 +18,4 @@ staticfiles/
 .scratch/
 .hypothesis/
 .langgraph_api/
+.claude/worktrees/

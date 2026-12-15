@@ -51,9 +51,9 @@ AGENT_COPY = {
 AGENT_COPY.update(
     {
         "agent.image.purpose": {
-            "fr": "Que souhaitez-vous vérifier dans cette image ? Envoyez une courte question avec l’image. Pour un signalement, tapez 4.",
-            "en": "What would you like to check in this image? Send a short question with the image. To start a report, type 4.",
-            "pcm": "Wetin you wan check for dis image? Send short question with di image. If you wan report, type 4.",  # needs native review
+            "fr": "Que souhaitez-vous vérifier dans cette image ? Dites-moi ce que vous cherchez (un numéro à lire, un produit à vérifier), ou si c’est pour signaler une arnaque.",
+            "en": "What would you like to check in this image? Tell me what you're after (a number to read, a product to check), or whether it's to report a scam.",
+            "pcm": "Wetin you wan check for dis image? Tell me wetin you dey look for (number to read, product to check), or if na to report scam.",  # needs native review
         },
         "agent.image.confirm": {
             "fr": "J’ai lu : {values}. Vérifiez ces valeurs dans l’original, puis retapez-les pour continuer. Aucune valeur n’a été envoyée comme signalement.",
@@ -61,9 +61,9 @@ AGENT_COPY.update(
             "pcm": "I read: {values}. Check dem for di original, then type dem make we continue. We never submit any value as report.",  # needs native review
         },
         "agent.name.found": {
-            "fr": "Le nom masqué {name} apparaît dans des signalements relus. Un nom ne suffit pas à identifier une personne. Vérifiez aussi le numéro ; tapez 6 pour contester votre propre numéro.",
-            "en": "The masked name {name} appears in reviewed reports. A name alone does not identify a person. Check the phone number too; type 6 to contest your own number.",
-            "pcm": "Di masked name {name} dey for reports wey dem don review. Name alone no fit identify person. Check di phone number too; type 6 if you wan contest your own number.",  # needs native review
+            "fr": "Le nom masqué {name} apparaît dans des signalements relus. Un nom ne suffit pas à identifier une personne. Vérifiez aussi le numéro ; dites-moi si vous voulez contester votre propre numéro.",
+            "en": "The masked name {name} appears in reviewed reports. A name alone does not identify a person. Check the phone number too; tell me if you want to contest your own number.",
+            "pcm": "Di masked name {name} dey for reports wey dem don review. Name alone no fit identify person. Check di phone number too; tell me if you wan contest your own number.",  # needs native review
         },
         "agent.name.none": {
             "fr": "Aucun résultat relu pour le nom masqué {name}. Cela ne garantit pas une transaction. Vérifiez aussi le numéro et le nom du destinataire avant tout paiement.",

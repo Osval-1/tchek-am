@@ -39,6 +39,7 @@ Health check: `GET http://localhost:8000/healthz`. Deployment (Docker image, `re
 
 ## WhatsApp (local)
 
+To run and test the whole stack, follow [docs/local-stack.md](docs/local-stack.md).
 See [docs/integrations/waha.md](docs/integrations/waha.md) to run WAHA and link a phone.
 
 ## Background tasks

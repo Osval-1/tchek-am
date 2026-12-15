@@ -61,8 +61,54 @@ MAX_TYPED_NUMBERS = 3
 PENDING_STALE = timedelta(minutes=10)
 # An extraction still running after this long is presumed lost; DONE re-queues it.
 EXTRACT_STALE = timedelta(minutes=10)
-FINISH_WORDS = frozenset({"fini", "termine", "done", "finish", "1"})
-CANCEL_WORDS = frozenset({"cancel", "annuler"})
+# People say these in their own words, so a short natural phrase counts as much as the keyword.
+FINISH_WORDS = frozenset(
+    {
+        "fini",
+        "termine",
+        "done",
+        "finish",
+        "finished",
+        "1",
+        "c est tout",
+        "that s all",
+        "that is all",
+        "thats all",
+        "i m done",
+        "im done",
+        "i am done",
+        "that s it",
+        "voila",
+        "c est fini",
+        "j ai fini",
+        "j ai termine",
+        "e don finish",
+        "i don finish",
+        "na so e be",
+        "no more",
+        "rien d autre",
+        "nothing else",
+        "nothing more",
+    }
+)
+CANCEL_WORDS = frozenset(
+    {
+        "cancel",
+        "annuler",
+        "stop",
+        "never mind",
+        "nevermind",
+        "forget it",
+        "laisse tomber",
+        "laissez tomber",
+        "j annule",
+        "i cancel",
+        "abandon",
+        "abandonner",
+        "leave am",
+        "no wahala",
+    }
+)
 MEDIA_KINDS = frozenset({"image", "audio"})
 MAX_AMOUNT = 2_147_483_647  # PositiveIntegerField
 

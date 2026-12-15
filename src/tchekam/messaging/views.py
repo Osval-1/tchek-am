@@ -41,6 +41,16 @@ def whatsapp_webhook(request: HttpRequest) -> JsonResponse:
 
     msg = parse_payload(payload)
     if msg is None:
+        # Shape only, never content: lets us see why a live message was not acted on.
+        body = payload.get("payload") if isinstance(payload, dict) else None
+        body = body if isinstance(body, dict) else {}
+        logger.warning(
+            "webhook: ignored event=%s from_me=%s chat_suffix=%s has_id=%s",
+            payload.get("event") if isinstance(payload, dict) else None,
+            body.get("fromMe"),
+            str(body.get("from") or "").rpartition("@")[2] or None,
+            bool(body.get("id")),
+        )
         return JsonResponse({"ok": True})
     try:
         # Savepoint so a rejected row does not poison an enclosing transaction.

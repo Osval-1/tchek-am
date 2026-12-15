@@ -101,7 +101,8 @@ def test_green_en_and_fr(asker):
 
 def test_green_footer_tips_and_no_names(asker):
     out = one(asker(TARGET_TEXT))
-    assert "reply 4" in out and "APPEAL" in out
+    assert "just tell me" in out and "contest it" in out
+    assert "reply 4" not in out
     assert "cash on delivery" in out and "MoMo/OM" in out
     assert "Names seen" not in out
 

@@ -626,3 +626,16 @@ exceeded around a month boundary.
 **Why:** No subscription, and the whole loop runs on a laptop without a public tunnel.
 
 **Consequences:** WAHA is unofficial, so the ban risk and the outbound safeguards stay. There is no backup-number failover any more. [DECIDE] Where WAHA runs in production: `render.yaml` only declares the variables, it does not run WAHA.
+
+
+---
+
+## ADR-029: The agent writes its own conversational replies; verdicts stay reviewed copy
+
+**Date:** 12 Dec 2026. **Status:** accepted for local testing; supersedes the "no model-authored user-facing text" rule in the agent design.
+
+**Decision:** The agent can answer in its own words, in the language the user writes in (reasoning enabled on the chat model). A final answer is either a plain `reply`, or reviewed tool `results` with an optional short lead-in. Verdicts, report consent, appeals and every other legal or safety wording still reach the user only as reviewed catalog text, through tool result handles. A deterministic guard (`ai/agent/textguard.py`) rejects model text that reads like a verdict, labels a person ("scammer", "arnaqueur"), contains a link, a phone or account number, a numbered menu, or a "reply 1" instruction. A rejected reply falls back to reviewed copy. The first message sets the language (`conversations/language.py`) instead of a numbered picker; the bot asks, in words, only when the writing is unclear. Report, consent and image prompts accept short natural phrases next to the old keywords.
+
+**Why:** A bot that answers with menus and digits does not feel like an assistant, and people in a hurry or in distress will not use it. The legal risk sits in verdicts and labels, not in greetings and clarifying questions, so the guard and the tool boundary protect exactly those.
+
+**Consequences:** The guard is a backstop, not proof: a model could still say something misleading in a way no pattern catches, for instance an opinion about a number it never looked up. Model-written text needs the held-out FR/EN/PCM evaluation (docs/features/tchek-am-agent) before real-user rollout, including checks against R1-R8, and the Pidgin copy still needs native review. Reasoning raises cost per turn: output tokens are capped at 4096 and the daily and monthly budgets still apply. Report corrections are read from plain sentences by deterministic rules (`reports/edit_intent.py`), not by a model, so wording the rules do not know gets a friendly "tell me what to change, for example..." reply; the old "3 25000" form still works but is no longer shown.

@@ -14,7 +14,7 @@ from .middleware import EnforcementMiddleware
 from .models import chat_model, close_resources
 from .policy import authorize
 from .render import guard_out, render
-from .schemas import AgentDenied, ResponseAction
+from .schemas import AgentDenied, ResponseAction, action_from_content
 from .state import AgentState
 from .tools import definitions, execute
 from .tracing import MetadataTracer, timed_node
@@ -26,7 +26,10 @@ def build_inner(ctx):
     return create_agent(
         ctx.model if ctx.model is not None else chat_model(ctx),
         tools=definitions(ctx),
-        system_prompt=PROMPT + f"\nServer-selected language: {ctx.lang}.",
+        system_prompt=PROMPT
+        + f"\nServer-selected language: {ctx.lang}. Reviewed tool results are shown in it. "
+        "Write your own messages in the language the user is writing in; if they clearly want "
+        "the reviewed results in another language, call set_language.",
         middleware=[EnforcementMiddleware(ctx)],
     )
 
@@ -144,7 +147,7 @@ def build_graph(ctx: RunContext, *, services=None):
                     handles=[handle],
                 )
             }
-        ctx.proposed_action = ResponseAction.model_validate_json(result["messages"][-1].content)
+        ctx.proposed_action = action_from_content(result["messages"][-1].content, list(ctx.results))
         return {"action": ctx.proposed_action}
 
     def validate(state):

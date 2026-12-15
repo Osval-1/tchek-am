@@ -14,6 +14,8 @@ CATALOGS = {
 
 
 def render(action: ResponseAction, ctx: RunContext) -> list[str]:
+    if action.kind == "reply":
+        return [action.text.strip()]
     if action.kind in ("results", "handoff", "language"):
         if not action.handles or len(set(action.handles)) != len(action.handles):
             raise AgentDenied("result_required")
@@ -25,6 +27,9 @@ def render(action: ResponseAction, ctx: RunContext) -> list[str]:
             if result.transition and action.kind not in ("handoff", "language"):
                 raise AgentDenied("action_mismatch")
             results.extend(result.texts)
+        if action.text.strip():
+            # The model's own lead-in comes first; the reviewed result follows verbatim.
+            results.insert(0, action.text.strip())
         if action.kind in ("handoff", "language") and not ctx.staged:
             raise AgentDenied("proposal_required")
         return results

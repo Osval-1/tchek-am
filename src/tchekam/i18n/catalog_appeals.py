@@ -35,9 +35,9 @@ APPEAL_COPY: dict[str, dict[str, str]] = {
         "pcm": "You don reach di limit of appeals for today. Try again tomorrow.",  # needs native review
     },
     "appeal.choose_kind": {
-        "fr": "Que souhaitez-vous contester ?\n1. Ces signalements sont erronés\n2. Ce numéro est nouveau pour moi\nCANCEL = annuler",
-        "en": "What would you like to contest?\n1. These reports are wrong\n2. This number is new to me\nCANCEL = cancel",
-        "pcm": "Wetin you want contest?\n1. Dis reports no correct\n2. Dis number na new for me\nCANCEL = cancel",  # needs native review
+        "fr": "Que souhaitez-vous contester ? Ces signalements sont-ils erronés, ou ce numéro est-il nouveau pour vous ? (Dites « annuler » pour arrêter.)",
+        "en": "What would you like to contest? Are these reports wrong, or is this number new to you? (Say “cancel” to stop.)",
+        "pcm": "Wetin you want contest? Dis reports no correct, or dis number na new for you? (Talk “cancel” to stop.)",  # needs native review
     },
     "appeal.ask_month": {
         "fr": "Depuis quand avez-vous ce numéro ? Indiquez le mois et l'année, par exemple 06/2026 ou juin 2026.",
@@ -60,34 +60,34 @@ APPEAL_COPY: dict[str, dict[str, str]] = {
         "pcm": "Dat message too long. Make am short, {n} characters at most.",  # needs native review
     },
     "appeal.ask_evidence": {
-        "fr": "Vous pouvez envoyer des images ou des messages vocaux pour appuyer votre demande. Envoyez FINI quand vous avez terminé (même sans pièce jointe), ou CANCEL pour annuler.",
-        "en": "You can send images or voice notes to support your request. Send DONE when you are finished (even with no attachment), or CANCEL to stop.",
-        "pcm": "You fit send images or voice notes to support your request. Send DONE when you finish (even if nothing), or CANCEL to stop.",  # needs native review
+        "fr": "Vous pouvez envoyer des images ou des messages vocaux pour appuyer votre demande. Dites que c'est fini quand vous avez terminé (même sans pièce jointe), ou dites « annuler » pour arrêter.",
+        "en": "You can send images or voice notes to support your request. Tell me you're done when you are finished (even with no attachment), or say “cancel” to stop.",
+        "pcm": "You fit send images or voice notes to support your request. Tell me you're done when you finish (even if nothing), or say “cancel” to stop.",  # needs native review
     },
     "appeal.file_noted": {
-        "fr": "Reçu. Envoyez d'autres pièces, ou FINI pour terminer.",
-        "en": "Received. Send more, or DONE to finish.",
-        "pcm": "Dem don receive am. Send more, or DONE to finish.",  # needs native review
+        "fr": "Reçu. Envoyez d'autres pièces, ou dites que c'est fini pour terminer.",
+        "en": "Received. Send more, or say you're done to finish.",
+        "pcm": "Dem don receive am. Send more, or say you're done to finish.",  # needs native review
     },
     "appeal.file_failed": {
-        "fr": "Je n'ai pas pu récupérer ce fichier. Renvoyez-le, ou envoyez FINI pour continuer sans lui.",
-        "en": "I could not get that file. Send it again, or send DONE to continue without it.",
-        "pcm": "I no fit get dat file. Send am again, or send DONE to continue without am.",  # needs native review
+        "fr": "Je n'ai pas pu récupérer ce fichier. Renvoyez-le, ou dites que c'est fini pour continuer sans lui.",
+        "en": "I could not get that file. Send it again, or tell me you're done to continue without it.",
+        "pcm": "I no fit get dat file. Send am again, or tell me you're done to continue without am.",  # needs native review
     },
     "appeal.limit_items": {
-        "fr": "Vous avez atteint le nombre maximum de pièces jointes. Envoyez FINI pour terminer.",
-        "en": "You have reached the maximum number of attachments. Send DONE to finish.",
-        "pcm": "You don reach di maximum attachments. Send DONE to finish.",  # needs native review
+        "fr": "Vous avez atteint le nombre maximum de pièces jointes. Dites que c'est fini pour terminer.",
+        "en": "You have reached the maximum number of attachments. Tell me you're done to finish.",
+        "pcm": "You don reach di maximum attachments. Tell me you're done to finish.",  # needs native review
     },
     "appeal.limit_size": {
-        "fr": "Ce fichier est trop volumineux. Envoyez-en un plus léger, ou FINI pour continuer.",
-        "en": "That file is too large. Send a smaller one, or DONE to continue.",
-        "pcm": "Dat file too big. Send smaller one, or DONE to continue.",  # needs native review
+        "fr": "Ce fichier est trop volumineux. Envoyez-en un plus léger, ou dites que c'est fini pour continuer.",
+        "en": "That file is too large. Send a smaller one, or say you're done to continue.",
+        "pcm": "Dat file too big. Send smaller one, or say you're done to continue.",  # needs native review
     },
     "appeal.still_processing": {
-        "fr": "Je termine de récupérer vos fichiers. Renvoyez FINI dans un instant.",
-        "en": "I am still processing your files. Send DONE again in a moment.",
-        "pcm": "I dey still process your files. Send DONE again small time.",  # needs native review
+        "fr": "Je termine de récupérer vos fichiers. Redites-moi que c'est fini dans un instant.",
+        "en": "I am still processing your files. Tell me you're done again in a moment.",
+        "pcm": "I dey still process your files. Tell me you're done again small time.",  # needs native review
     },
     "appeal.submitted": {
         "fr": "Merci. Votre contestation est enregistrée. Un modérateur va l'examiner et nous vous écrirons pour vous donner la décision. En attendant, la vérification de votre numéro indique « en cours de contestation ».",

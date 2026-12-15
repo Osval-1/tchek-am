@@ -167,13 +167,15 @@ def test_exact_path_without_trailing_slash_accepts_post(client, payload, fake_ch
         ("private_text_personal", "237670000002"),
     ],
 )
-def test_new_user_gets_language_picker_at_sender(
+def test_new_user_is_welcomed_at_sender_in_the_language_they_wrote(
     client, payload, fake_channel, django_capture_on_commit_callbacks, fixture, to
 ):
     with django_capture_on_commit_callbacks(execute=True):
         post(client, payload(fixture))
 
-    assert fake_channel.sent == [{"type": "text", "to": to, "text": t("lang.picker", None)}]
+    # "Hello bot" is English, so no question is asked: the welcome and start screen come back.
+    assert [(m["type"], m["to"]) for m in fake_channel.sent] == [("text", to)]
+    assert fake_channel.sent[0]["text"].startswith(t("menu.welcome", "en"))
     event = InboundEvent.objects.get()
     assert event.status == InboundEvent.Status.PROCESSED
     assert event.processed_at is not None
@@ -202,7 +204,9 @@ def test_private_media_from_new_user_is_not_echoed(
     with django_capture_on_commit_callbacks(execute=True):
         post(client, payload("image_caption"))
 
-    assert [m["text"] for m in fake_channel.sent] == [t("lang.picker", None)]
+    assert len(fake_channel.sent) == 1
+    assert fake_channel.sent[0]["text"].startswith(t("menu.welcome", "en"))
+    assert "receipt" not in fake_channel.sent[0]["text"]  # the caption is never echoed back
     assert InboundEvent.objects.get().status == InboundEvent.Status.PROCESSED
 
 

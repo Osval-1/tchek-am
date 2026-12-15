@@ -71,8 +71,8 @@ MESSAGE_CHECK_COPY: dict[str, dict[str, str]] = {
         "pcm": "Red flags no be proof. Better pay when dem deliver.",  # needs native review
     },
     "check.message.failed": {
-        "fr": "Je n'ai pas pu analyser ce message. Renvoyez-le, ou tapez 0 pour le menu.",
-        "en": "I could not check this message. Please send it again, or type 0 for the menu.",
-        "pcm": "I no fit check dis message. Abeg send am again, or type 0 for menu.",  # needs native review
+        "fr": "Je n'ai pas pu analyser ce message. Renvoyez-le, ou dites « menu ».",
+        "en": "I could not check this message. Please send it again, or say “menu”.",
+        "pcm": "I no fit check dis message. Abeg send am again, or talk “menu”.",  # needs native review
     },
 }

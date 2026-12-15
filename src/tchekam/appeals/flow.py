@@ -103,7 +103,27 @@ def _cancel(ctx: Context) -> list[Reply]:
     return say(ctx, "appeal.cancelled")
 
 
+# The two choices, said in words: "the reports are wrong" / "this number is new to me".
+_WRONG_WORDS = {
+    "wrong", "erronne", "erronnes", "errone", "errones", "erreur", "mistake", "false", "faux",
+    "incorrect", "unfair", "injuste",
+}  # fmt: skip
+_NEW_WORDS = {
+    "new", "nouveau", "nouvelle", "recent", "recently", "recemment", "just",
+    "never", "jamais", "acquired", "bought", "achete", "sim",
+}  # fmt: skip
+
+
+def _kind_from_words(command: str) -> str | None:
+    words = set(command.split())
+    wrong, new = bool(words & _WRONG_WORDS), bool(words & _NEW_WORDS)
+    if wrong != new and len(words) <= 12:
+        return "1" if wrong else "2"
+    return None
+
+
 def _kind(ctx: Context, command: str) -> list[Reply]:
+    command = _kind_from_words(command) or command
     if command == "1":
         ctx.conversation.state["kind"] = Appeal.Kind.WRONG
         return _begin_statement(ctx)

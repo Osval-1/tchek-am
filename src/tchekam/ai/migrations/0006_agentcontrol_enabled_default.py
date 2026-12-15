@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('ai', '0005_remove_agentcontrol_pilot_rollout'),
+        ("ai", "0005_remove_agentcontrol_pilot_rollout"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='agentcontrol',
-            name='enabled',
+            model_name="agentcontrol",
+            name="enabled",
             field=models.BooleanField(default=True),
         ),
     ]

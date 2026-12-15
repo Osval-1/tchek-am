@@ -64,28 +64,59 @@ def user(db):
     return u
 
 
-def test_new_user_gets_picker_in_all_languages(db):
-    out = send("hello")
+# Too little to tell a language from: the bot asks, in words, which one they prefer.
+UNCLEAR = "ok"
 
-    assert "1. Français" in out and "2. English" in out and "3. Pidgin" in out
+
+def test_unclear_first_message_gets_a_plain_language_question(db):
+    out = send(UNCLEAR)
+
+    assert out == t("lang.picker", None)
+    assert not any(ch.isdigit() for ch in out)
     assert BotUser.objects.get().language is None
 
 
-def test_choosing_2_sets_english_and_shows_menu_with_terms(db, settings):
-    settings.TERMS_URL = "https://example.test/terms"
-    send("hello")
+@pytest.mark.parametrize(
+    ("text", "language"),
+    [
+        ("hello", "en"),
+        ("Can you automatically choose the language from what I wrote?", "en"),
+        ("Bonjour, je voudrais vérifier un numéro", "fr"),
+        ("Salut", "fr"),
+        ("Abeg, wetin dey happen with this number", "pcm"),
+    ],
+)
+def test_first_message_sets_the_language_from_how_they_write(db, text, language):
+    out = send(text)
 
-    out = send("2")
+    assert BotUser.objects.get().language == language
+    assert out.startswith(t("menu.welcome", language))  # agent is off in this fixture: start screen
+    assert t("menu.main", language) in out
+
+
+def test_answering_the_question_in_words_sets_the_language(db, settings):
+    settings.TERMS_URL = "https://example.test/terms"
+    send(UNCLEAR)
+
+    out = send("English please")
 
     assert BotUser.objects.get().language == "en"
     assert out.startswith(t("menu.welcome", "en"))
     assert t("menu.main", "en") in out
     assert "https://example.test/terms" in out
-    assert "1. Check a number" in out and "5. Help" in out and "0 = menu, LANG = language" in out
+    assert "1. Check a number" not in out
 
 
-def test_invalid_pick_repeats_picker(db):
-    send("hello")
+def test_old_digit_answers_still_work(db):
+    send(UNCLEAR)
+
+    send("3")
+
+    assert BotUser.objects.get().language == "pcm"
+
+
+def test_unrecognised_answer_repeats_the_question(db):
+    send(UNCLEAR)
 
     out = send("banana")
 

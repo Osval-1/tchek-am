@@ -10,7 +10,16 @@
 - [Glossary](docs/CONTEXT.md): domain terms
 - [Idea brief](docs/idea-brief.md): market research and original ideas
 
-Status: pre-MVP, planning.
+Status: local implementation; production rollout remains off.
+
+AI calls use **OpenRouter**: DeepSeek V4.1 Flash for chat, classification and screenshot
+extraction, and `openai/whisper-large-v3` for transcription. Set `OPENROUTER_API_KEY`
+for both. Reverse-image search uses **SerpAPI** (`SERPAPI_API_KEY`), then **Google Cloud
+Vision** (`GOOGLE_VISION_API_KEY`) once SerpAPI's monthly budget is spent (ADR-027).
+Direct Anthropic/Groq adapters and credentials are no longer used (ADR-026).
+For offline development, set `AI_BACKEND=fake`, `SPEECH_BACKEND=fake`,
+`MESSAGING_CHANNEL=fake`, `WEB_SEARCH_BACKEND=fake` and `EMBEDDER_BACKEND=fake`.
+Pytest selects fake backends automatically; provider contract tests use mock HTTP.
 
 
 ## Getting started
@@ -27,6 +36,11 @@ uv run pytest               # needs the db service running
 ```
 
 Health check: `GET http://localhost:8000/healthz`. Deployment (Docker image, `render.yaml`, backups): see [docs/runbook.md](docs/runbook.md).
+
+## WhatsApp (local)
+
+To run and test the whole stack, follow [docs/local-stack.md](docs/local-stack.md).
+See [docs/integrations/waha.md](docs/integrations/waha.md) to run WAHA and link a phone.
 
 ## Background tasks
 

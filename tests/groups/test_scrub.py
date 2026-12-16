@@ -12,13 +12,13 @@ pytestmark = pytest.mark.django_db
 
 def _scrubbed(message_id) -> bool:
     payload = InboundEvent.objects.get(message_id=message_id).payload
-    stored = payload["data"]["messages"]
+    stored = payload["payload"]
     digits = POSTER.lstrip("+")
     return (
         stored.get("scrubbed") is True
-        and stored["message"] == {}
+        and "media" not in stored
         and digits not in str(payload)
-        and stored["key"]["remoteJid"] == GROUP_JID
+        and stored["from"] == GROUP_JID
     )
 
 

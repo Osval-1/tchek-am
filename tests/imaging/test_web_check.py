@@ -9,7 +9,7 @@ from tchekam.imaging import webcheck
 from tchekam.imaging.ingest import SightingContext, ingest
 from tchekam.imaging.models import WebSearchResult, WebSearchUsage
 from tchekam.imaging.tasks import web_check
-from tchekam.imaging.web import WebMatch
+from tchekam.imaging.web import WebMatch, WebSearchError, WebSearchQuotaError
 from tests.imaging.helpers import encode, structured_image
 
 pytestmark = pytest.mark.django_db
@@ -58,7 +58,7 @@ def test_lookup_calls_provider_with_a_signed_url_and_caches(fake_web, user):
 
 
 def test_cache_hit_is_served_even_when_every_cap_is_exhausted(settings, fake_web, user):
-    settings.WEB_SEARCH_MONTHLY_BUDGET = 1
+    settings.WEB_SEARCH_BUDGETS = {"fake": 1}
     settings.WEB_SEARCH_PER_USER_DAY = 1
     fake_web.results.append([match("jumia.cm", "catalogue")])
     webcheck.lookup(sha(1), "k", user=user, purpose=SUBMISSION)
@@ -107,7 +107,7 @@ def test_per_user_cap_resets_the_next_local_day(settings, fake_web, user):
 
 
 def test_monthly_budget_is_global_and_blocks_everyone(settings, fake_web, user):
-    settings.WEB_SEARCH_MONTHLY_BUDGET = 2
+    settings.WEB_SEARCH_BUDGETS = {"fake": 2}
     other = BotUser.objects.create(wa_phone="+237670000098")
 
     assert webcheck.lookup(sha(1), "k", user=user, purpose=SUBMISSION) is not None
@@ -118,7 +118,7 @@ def test_monthly_budget_is_global_and_blocks_everyone(settings, fake_web, user):
 
 
 def test_budget_starts_over_in_a_new_local_month(settings, fake_web, user):
-    settings.WEB_SEARCH_MONTHLY_BUDGET = 1
+    settings.WEB_SEARCH_BUDGETS = {"fake": 1}
     webcheck.lookup(sha(1), "k", user=user, purpose=SUBMISSION)
     start = timezone.localtime().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     WebSearchUsage.objects.update(created_at=start - timedelta(minutes=1))
@@ -137,8 +137,96 @@ def test_report_images_bypass_the_per_user_cap_but_still_count(settings, fake_we
     assert WebSearchUsage.objects.filter(purpose=REPORT).count() == 3
 
 
+# lookup: provider order (ADR-027) -----------------------------------------------------------
+
+
+class Stub:
+    def __init__(self):
+        self.error, self.calls = None, 0
+
+    def search(self, image_url):
+        self.calls += 1
+        if self.error:
+            raise self.error
+        return []
+
+
+@pytest.fixture
+def chain(settings, monkeypatch):
+    """Two stub providers behind the real names, with a budget of 2 each."""
+    settings.WEB_SEARCH_BACKEND = ["serpapi", "google_vision"]
+    settings.WEB_SEARCH_BUDGETS = {"serpapi": 2, "google_vision": 2}
+    settings.WEB_SEARCH_PER_USER_DAY = 100
+    stubs = {"serpapi": Stub(), "google_vision": Stub()}
+    monkeypatch.setattr(webcheck, "get_web_search", stubs.__getitem__)
+    return stubs
+
+
+def providers_used() -> list[str]:
+    return list(WebSearchUsage.objects.order_by("pk").values_list("provider", flat=True))
+
+
+def test_second_provider_takes_over_when_the_first_budget_is_spent(chain, user):
+    for n in range(1, 5):
+        assert webcheck.lookup(sha(n), "k", user=user, purpose=SUBMISSION) == []
+
+    assert providers_used() == ["serpapi", "serpapi", "google_vision", "google_vision"]
+    assert webcheck.lookup(sha(5), "k", user=user, purpose=SUBMISSION) is None
+    assert chain["serpapi"].calls == chain["google_vision"].calls == 2
+
+
+def test_each_provider_budget_starts_over_in_a_new_local_month(chain, user):
+    for n in range(1, 5):
+        webcheck.lookup(sha(n), "k", user=user, purpose=SUBMISSION)
+    start = timezone.localtime().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    WebSearchUsage.objects.update(created_at=start - timedelta(minutes=1))
+
+    webcheck.lookup(sha(5), "k", user=user, purpose=SUBMISSION)
+
+    assert providers_used()[-1] == "serpapi"
+
+
+def test_quota_refusal_falls_back_and_only_counts_the_call_that_ran(chain, user):
+    chain["serpapi"].error = WebSearchQuotaError("429")
+
+    assert webcheck.lookup(sha(1), "k", user=user, purpose=SUBMISSION) == []
+
+    assert providers_used() == ["google_vision"]
+    # Not remembered: the hourly limit recovers, so the next lookup asks the first one again.
+    chain["serpapi"].error = None
+    webcheck.lookup(sha(2), "k", user=user, purpose=SUBMISSION)
+    assert providers_used() == ["google_vision", "serpapi"]
+
+
+def test_every_provider_refusing_ends_without_a_result_or_usage(chain, user):
+    for stub in chain.values():
+        stub.error = WebSearchQuotaError("429")
+
+    assert webcheck.lookup(sha(1), "k", user=user, purpose=SUBMISSION) is None
+
+    assert chain["serpapi"].calls == chain["google_vision"].calls == 1
+    assert not WebSearchUsage.objects.exists() and not WebSearchResult.objects.exists()
+
+
+def test_other_failures_do_not_fall_back(chain, user):
+    chain["serpapi"].error = WebSearchError("HTTPStatusError:500")
+
+    assert webcheck.lookup(sha(1), "k", user=user, purpose=SUBMISSION) is None
+
+    assert chain["google_vision"].calls == 0
+    assert not WebSearchUsage.objects.exists()
+
+
+def test_provider_without_a_budget_is_never_called(chain, settings, user):
+    settings.WEB_SEARCH_BUDGETS = {"google_vision": 1}
+
+    webcheck.lookup(sha(1), "k", user=user, purpose=SUBMISSION)
+
+    assert providers_used() == ["google_vision"] and chain["serpapi"].calls == 0
+
+
 def test_failure_is_not_cached_and_does_not_use_budget(settings, fake_web, user):
-    settings.WEB_SEARCH_MONTHLY_BUDGET = 1
+    settings.WEB_SEARCH_BUDGETS = {"fake": 1}
     fake_web.fail = True
 
     assert webcheck.lookup(sha(1), "k", user=user, purpose=SUBMISSION) is None

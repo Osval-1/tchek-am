@@ -37,7 +37,7 @@ def fake_speech():
 
 @pytest.fixture
 def fake_web():
-    """The FakeWebImageSearch singleton behind get_web_search() when WEB_SEARCH_BACKEND="fake"."""
+    """The FakeWebImageSearch singleton behind get_web_search() when WEB_SEARCH_BACKEND=["fake"]."""
     from tchekam.imaging.web import FakeWebImageSearch
 
     web = FakeWebImageSearch.instance()

@@ -113,7 +113,7 @@ def test_stop_group_works_before_onboarding_and_answers_in_all_languages(make_pa
     assert not ImageSighting.objects.exists()
     assert BotUser.objects.get(wa_phone=POSTER).language is None
     # The next message still starts onboarding.
-    assert say("hello") == t("lang.picker", None)
+    assert say("ok") == t("lang.picker", None)
 
 
 @pytest.mark.django_db

@@ -16,26 +16,20 @@ S3_ENDPOINT_URL = env("S3_ENDPOINT_URL")
 S3_BUCKET = env("S3_BUCKET")
 S3_ACCESS_KEY = env("S3_ACCESS_KEY")
 S3_SECRET_KEY = env("S3_SECRET_KEY")
-WASENDER_WEBHOOK_SECRET = env("WASENDER_WEBHOOK_SECRET")
-WASENDER_API_KEY = env("WASENDER_API_KEY")
+WAHA_BASE_URL = env("WAHA_BASE_URL")
+WAHA_API_KEY = env("WAHA_API_KEY")
+WAHA_WEBHOOK_HMAC_SECRET = env("WAHA_WEBHOOK_HMAC_SECRET")
 # Rate limits, typing delays and the reply-only rule protect the number from a ban.
 if not CHANNEL_SAFEGUARDS:  # noqa: F405
     raise ImproperlyConfigured("CHANNEL_SAFEGUARDS must be true in production")
-# A failover to a number without a key would silently break every send.
-if WASENDER_ACTIVE_SESSION not in ("primary", "backup"):  # noqa: F405
-    raise ImproperlyConfigured("WASENDER_ACTIVE_SESSION must be primary or backup")
-if WASENDER_ACTIVE_SESSION == "backup" and not WASENDER_BACKUP_API_KEY:  # noqa: F405
-    raise ImproperlyConfigured("WASENDER_ACTIVE_SESSION=backup needs WASENDER_BACKUP_API_KEY")
 # Linked from the menu; a placeholder URL in prod would send users to a dead page.
 TERMS_URL = env("TERMS_URL")
 # Empty omits the "More help" line; the placeholder default would point users at a dead page.
 HELP_URL = env("HELP_URL", default="")
 # Pseudonymous reporter identity; a placeholder would make keys guessable from phone numbers.
 REPORTER_KEY_SECRET = env("REPORTER_KEY_SECRET")
-# Extraction and classification need Claude; an empty key would fail every call silently.
-ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY")
-# Voice notes need Whisper; an empty key would turn every transcription into a silent failure.
-GROQ_API_KEY = env("GROQ_API_KEY")
+# One provider key for chat, classification, evidence extraction and transcription.
+OPENROUTER_API_KEY = env("OPENROUTER_API_KEY")
 # The default image has no torch; fail at startup, not at the first photo check after a deploy.
 if EMBEDDER_BACKEND == "openclip" and importlib.util.find_spec("open_clip") is None:  # noqa: F405
     raise ImproperlyConfigured(
@@ -43,7 +37,12 @@ if EMBEDDER_BACKEND == "openclip" and importlib.util.find_spec("open_clip") is N
         "(or set EMBEDDER_BACKEND explicitly)"
     )
 # Web image search; an empty key would make every search fail without a trace.
-SERPAPI_API_KEY = env("SERPAPI_API_KEY")
+if not WEB_SEARCH_BACKEND or set(WEB_SEARCH_BACKEND) - {"serpapi", "google_vision"}:  # noqa: F405
+    raise ImproperlyConfigured("WEB_SEARCH_BACKEND must list serpapi and/or google_vision")
+if "serpapi" in WEB_SEARCH_BACKEND:  # noqa: F405
+    SERPAPI_API_KEY = env("SERPAPI_API_KEY")
+if "google_vision" in WEB_SEARCH_BACKEND:  # noqa: F405
+    GOOGLE_VISION_API_KEY = env("GOOGLE_VISION_API_KEY")
 
 # Admin assets are served by the app itself (no CDN or nginx in front); right after
 # SecurityMiddleware, as WhiteNoise requires. Prod only: dev and tests keep Django's defaults.

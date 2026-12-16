@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import json
 
 import pytest
@@ -14,7 +16,7 @@ SECRET = "test-webhook-secret"
 
 @pytest.fixture(autouse=True)
 def _secret(settings):
-    settings.WASENDER_WEBHOOK_SECRET = SECRET
+    settings.WAHA_WEBHOOK_HMAC_SECRET = SECRET
 
 
 @pytest.fixture
@@ -31,14 +33,21 @@ def enqueued(monkeypatch):
     return calls
 
 
-def post(client, body, signature=SECRET):
-    headers = {} if signature is None else {"X-Webhook-Signature": signature}
+def sign(data: str, secret: str = SECRET) -> str:
+    return hmac.new(secret.encode(), data.encode(), hashlib.sha512).hexdigest()
+
+
+def post(client, body, signature=...):
+    """Post `body` signed as WAHA would; pass `signature` to send something else (or None)."""
     data = body if isinstance(body, str) else json.dumps(body)
+    if signature is ...:
+        signature = sign(data)
+    headers = {} if signature is None else {"X-Webhook-Hmac": signature}
     return client.post(URL, data=data, content_type="application/json", headers=headers)
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("signature", [None, "", "wrong-secret", SECRET + "x", "é"])
+@pytest.mark.parametrize("signature", [None, "", SECRET, sign("{}"), sign("{}", "wrong"), "é"])
 def test_bad_signature_is_401_and_stores_nothing(
     client, payload, enqueued, django_capture_on_commit_callbacks, signature
 ):
@@ -52,7 +61,7 @@ def test_bad_signature_is_401_and_stores_nothing(
 
 @pytest.mark.django_db
 def test_empty_secret_setting_fails_closed(client, payload, settings):
-    settings.WASENDER_WEBHOOK_SECRET = ""
+    settings.WAHA_WEBHOOK_HMAC_SECRET = ""
 
     response = post(client, payload("private_text_received"), signature="")
 
@@ -62,7 +71,7 @@ def test_empty_secret_setting_fails_closed(client, payload, settings):
 
 @pytest.mark.django_db
 def test_only_post_is_allowed(client):
-    response = client.get(URL, headers={"X-Webhook-Signature": SECRET})
+    response = client.get(URL)
 
     assert response.status_code == 405
 
@@ -86,7 +95,7 @@ def test_valid_payload_stores_one_event_and_enqueues_once(
     assert response.json() == {"ok": True}
     event = InboundEvent.objects.get()
     assert event.message_id == "MSG-PRIV-1"
-    assert event.event == "messages.received"
+    assert event.event == "message"
     assert event.payload == payload("private_text_received")
     assert enqueued == [
         (
@@ -124,8 +133,8 @@ def test_enqueue_waits_for_commit(client, payload, enqueued, fake_channel):
 @pytest.mark.parametrize(
     "body",
     [
-        {"event": "session.status", "data": {"status": "connected"}},
-        "from_me_upsert",
+        {"event": "session.status", "payload": {"status": "WORKING"}},
+        "from_me",
     ],
 )
 def test_ignorable_payloads_are_200_and_store_nothing(
@@ -156,16 +165,17 @@ def test_exact_path_without_trailing_slash_accepts_post(client, payload, fake_ch
     [
         ("private_text_received", "237670000001"),
         ("private_text_personal", "237670000002"),
-        ("flat_data_envelope", "237670000006"),
     ],
 )
-def test_new_user_gets_language_picker_at_sender(
+def test_new_user_is_welcomed_at_sender_in_the_language_they_wrote(
     client, payload, fake_channel, django_capture_on_commit_callbacks, fixture, to
 ):
     with django_capture_on_commit_callbacks(execute=True):
         post(client, payload(fixture))
 
-    assert fake_channel.sent == [{"type": "text", "to": to, "text": t("lang.picker", None)}]
+    # "Hello bot" is English, so no question is asked: the welcome and start screen come back.
+    assert [(m["type"], m["to"]) for m in fake_channel.sent] == [("text", to)]
+    assert fake_channel.sent[0]["text"].startswith(t("menu.welcome", "en"))
     event = InboundEvent.objects.get()
     assert event.status == InboundEvent.Status.PROCESSED
     assert event.processed_at is not None
@@ -194,7 +204,9 @@ def test_private_media_from_new_user_is_not_echoed(
     with django_capture_on_commit_callbacks(execute=True):
         post(client, payload("image_caption"))
 
-    assert [m["text"] for m in fake_channel.sent] == [t("lang.picker", None)]
+    assert len(fake_channel.sent) == 1
+    assert fake_channel.sent[0]["text"].startswith(t("menu.welcome", "en"))
+    assert "receipt" not in fake_channel.sent[0]["text"]  # the caption is never echoed back
     assert InboundEvent.objects.get().status == InboundEvent.Status.PROCESSED
 
 
@@ -203,7 +215,7 @@ def test_unstorable_payload_is_acknowledged_and_ignored(
     client, payload, enqueued, caplog, django_capture_on_commit_callbacks
 ):
     body = payload("private_text_received")
-    body["data"]["messages"]["messageBody"] = "bad\u0000text"
+    body["payload"]["body"] = "bad\u0000text"
 
     with django_capture_on_commit_callbacks(execute=True):
         response = post(client, body)

@@ -164,14 +164,12 @@ def _held_events() -> QuerySet:
     if not phones:
         return InboundEvent.objects.none().values("pk")
     digits = sorted(p.lstrip("+") for p in phones)
-    jids = [f"{d}@s.whatsapp.net" for d in digits]
-    key = "payload__data__messages__key__"
-    sent_by = (
-        Q(**{f"{key}cleanedSenderPn__in": digits})
-        | Q(**{f"{key}cleanedParticipantPn__in": digits})
-        | Q(**{f"{key}remoteJid__in": jids})
-        | Q(**{f"{key}participant__in": jids})
-    )
+    # The number as any WhatsApp user id, with or without a device suffix.
+    jid = rf"^({'|'.join(digits)})(:[0-9]+)?@(c\.us|s\.whatsapp\.net)$"
+    sent_by = Q()
+    # Sender* is where GOWS puts the number when the chat is addressed by LID.
+    for field in ("from", "participant", "_data__Info__SenderAlt", "_data__Info__Sender"):
+        sent_by |= Q(**{f"payload__payload__{field}__regex": jid})
     return InboundEvent.objects.filter(sent_by).values("pk")
 
 
@@ -185,11 +183,11 @@ def _webhook_candidates(now: datetime) -> QuerySet:
 
 
 def _group_event_candidates(now: datetime) -> QuerySet:
-    scrubbed = InboundEvent.objects.filter(payload__data__messages__scrubbed=True).values("pk")
+    scrubbed = InboundEvent.objects.filter(payload__payload__scrubbed=True).values("pk")
     return (
         InboundEvent.objects.filter(
             received_at__lt=now - timedelta(hours=GROUP_EVENT_HOURS),
-            payload__data__messages__has_key="redacted",
+            payload__payload__has_key="redacted",
         )
         .exclude(status__in=[InboundEvent.Status.RECEIVED, InboundEvent.Status.PROCESSING])
         .exclude(pk__in=scrubbed)

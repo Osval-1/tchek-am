@@ -72,19 +72,19 @@ def _subjects(report, role):
 def test_confirm_list_shows_the_extracted_fields(bot, fake_llm, fake_speech):
     _, last = _setup(bot, fake_llm, fake_speech, voice=True)
 
-    assert "1. Seller number(s): +237 677 12 34 56" in last
-    assert "2. MoMo / Orange Money name(s): Jean Dupont" in last
-    assert "3. Amount: 25 000 FCFA" in last
-    assert "4. Date: 20/11/2026" in last
-    assert "5. Summary: The buyer paid for a phone that was never delivered." in last
+    assert "• Seller number(s): +237 677 12 34 56" in last
+    assert "• MoMo / Orange Money name(s): Jean Dupont" in last
+    assert "• Amount: 25 000 FCFA" in last
+    assert "• Date: 20/11/2026" in last
+    assert "• Summary: The buyer paid for a phone that was never delivered." in last
     assert "1 image, 1 voice note" in last
 
 
 def test_long_summary_is_shortened_in_the_list(bot, fake_llm, fake_speech):
     _, last = _setup(bot, fake_llm, fake_speech, summary="A" * 400)
 
-    line = next(ln for ln in last.splitlines() if ln.startswith("5. Summary:"))
-    assert len(line.removeprefix("5. Summary: ")) == 300
+    line = next(ln for ln in last.splitlines() if ln.startswith("• Summary:"))
+    assert len(line.removeprefix("• Summary: ")) == 300
 
 
 def test_happy_path_submits(bot, fake_llm, fake_speech, monkeypatch):
@@ -132,7 +132,7 @@ def test_edit_seller_number_replaces_the_ai_subject(bot, fake_llm, fake_speech):
     assert [(s.phone_number.e164, s.source, s.confirmed) for s in sellers] == [
         ("+237655112233", "user", False)
     ]
-    assert "1. Seller number(s): +237 655 11 22 33" in reply[0]
+    assert "• Seller number(s): +237 655 11 22 33" in reply[0]
     assert bot.conversation.flow == "report_confirm"
 
 
@@ -187,20 +187,20 @@ def test_edit_payee_names_replace_and_clear(bot, fake_llm, fake_speech):
 
     bot.text("2 aucun")
     assert _subjects(report, "payee") == []
-    assert "2. MoMo / Orange Money name(s): —" in bot.text("2 -")[0]
+    assert "• MoMo / Orange Money name(s): —" in bot.text("2 -")[0]
 
 
 def test_edit_amount(bot, fake_llm, fake_speech):
     report = _to_confirm(bot, fake_llm, fake_speech)
 
-    assert "3. Amount: 1 250 000 FCFA" in bot.text("3 1.250.000 FCFA")[0]
+    assert "• Amount: 1 250 000 FCFA" in bot.text("3 1.250.000 FCFA")[0]
     report.refresh_from_db()
     assert report.amount_xaf == 1_250_000
     for bad in ["3 0", "3 100000001", "3 lots"]:
         assert bot.text(bad) == [t("report.confirm.bad_amount", EN)]
     report.refresh_from_db()
     assert report.amount_xaf == 1_250_000
-    assert "3. Amount: —" in bot.text("3 -")[0]
+    assert "• Amount: —" in bot.text("3 -")[0]
     report.refresh_from_db()
     assert report.amount_xaf is None
 
@@ -208,7 +208,7 @@ def test_edit_amount(bot, fake_llm, fake_speech):
 def test_edit_date(bot, fake_llm, fake_speech):
     report = _to_confirm(bot, fake_llm, fake_speech)
 
-    assert "4. Date: 12/03/2026" in bot.text("4 12 March 2026")[0]
+    assert "• Date: 12/03/2026" in bot.text("4 12 March 2026")[0]
     report.refresh_from_db()
     assert report.incident_date == date(2026, 3, 12)
     future = (timezone.localdate() + timedelta(days=1)).strftime("%d/%m/%Y")
@@ -229,7 +229,7 @@ def test_edit_summary_keeps_the_ai_summary(bot, fake_llm, fake_speech):
     report.refresh_from_db()
     assert report.summary_final == "He never sent the phone I paid 25000"
     assert report.summary_ai == "The buyer paid for a phone that was never delivered."
-    assert "5. Summary: He never sent the phone I paid 25000" in reply[0]
+    assert "• Summary: He never sent the phone I paid 25000" in reply[0]
     assert bot.text("5 " + "z" * 501) == [t("report.confirm.bad_summary", EN)]
     assert bot.text("5 -") == [t("report.confirm.bad_summary", EN)]
 
@@ -300,7 +300,7 @@ def test_consent_terms_content(bot, fake_llm, fake_speech):
     assert "never made public" in text
     assert t("report.false_warning", EN) in text
     assert settings.TERMS_URL in text
-    assert "1 = I agree, 2 = cancel" in text
+    assert "Reply “I agree” to send it, or “cancel” to stop." in text
 
 
 def test_declining_consent_withdraws_the_draft(bot, fake_llm, fake_speech):
@@ -314,6 +314,34 @@ def test_declining_consent_withdraws_the_draft(bot, fake_llm, fake_speech):
     assert bot.conversation.flow == "idle"
     bot.user.refresh_from_db()
     assert bot.user.training_opt_in_asked is False
+
+
+@pytest.mark.parametrize("words", ["I agree", "yes", "Oui", "j'accepte"])
+def test_consent_can_be_given_in_words(bot, fake_llm, fake_speech, words):
+    _to_consent(bot, fake_llm, fake_speech)
+
+    bot.text(words)
+
+    assert bot.conversation.flow != "report_consent"
+
+
+@pytest.mark.parametrize("words", ["no", "I decline", "non merci", "j'annule", "never mind"])
+def test_consent_can_be_declined_in_words(bot, fake_llm, fake_speech, words):
+    report = _to_consent(bot, fake_llm, fake_speech)
+
+    assert bot.text(words) == [t("report.consent.declined", EN)]
+
+    report.refresh_from_db()
+    assert report.status == Report.Status.WITHDRAWN
+
+
+@pytest.mark.parametrize("words", ["maybe", "what is this?", "peut-être"])
+def test_unclear_words_never_count_as_consent(bot, fake_llm, fake_speech, words):
+    _to_consent(bot, fake_llm, fake_speech)
+
+    bot.text(words)
+
+    assert bot.conversation.flow == "report_consent"
 
 
 def test_other_replies_show_the_terms_again(bot, fake_llm, fake_speech):
@@ -652,3 +680,60 @@ def test_huge_digit_input_in_the_details_step(bot, fake_llm, fake_speech):
 
     assert bot.text("677123456 " + "9" * 5000)  # a reply, no exception
     assert bot.conversation.flow == "report_confirm"
+
+
+# Corrections in plain words ---------------------------------------------------------------------
+
+
+def test_the_list_asks_in_words_and_shows_no_digits_to_reply_with(bot, fake_llm, fake_speech):
+    _to_confirm(bot, fake_llm, fake_speech)
+
+    text = bot.text("hmm")[0]
+
+    assert t("report.confirm.help", EN) == text
+    assert "3 25000" not in text and "1 677123456" not in text
+
+
+def test_amount_can_be_corrected_in_a_sentence(bot, fake_llm, fake_speech):
+    report = _to_confirm(bot, fake_llm, fake_speech)
+
+    reply = bot.text("actually the amount was 40 000")
+
+    report.refresh_from_db()
+    assert report.amount_xaf == 40000
+    assert reply[0].startswith(t("report.confirm.updated", EN))
+    assert "• Amount: 40 000 FCFA" in reply[0]
+    assert bot.conversation.flow == "report_confirm"
+
+
+def test_seller_and_date_can_be_corrected_together(bot, fake_llm, fake_speech):
+    report = _to_confirm(bot, fake_llm, fake_speech)
+
+    bot.text("the seller is 655 11 22 33 and it happened on 12 March 2026")
+
+    report.refresh_from_db()
+    assert report.incident_date == date(2026, 3, 12)
+    assert [s.phone_number.e164 for s in _subjects(report, "seller")] == ["+237655112233"]
+
+
+def test_payee_and_amount_can_be_removed_by_saying_so(bot, fake_llm, fake_speech):
+    report = _to_confirm(bot, fake_llm, fake_speech)
+
+    bot.text("no name")
+    bot.text("remove the amount")
+
+    report.refresh_from_db()
+    assert _subjects(report, "payee") == []
+    assert report.amount_xaf is None
+
+
+def test_a_bad_value_in_a_sentence_gets_a_friendly_correction(bot, fake_llm, fake_speech):
+    _to_confirm(bot, fake_llm, fake_speech)
+
+    assert bot.text("it happened on 31/02/2026") == [t("report.confirm.bad_date", EN)]
+
+
+def test_yes_in_words_moves_on_to_consent(bot, fake_llm, fake_speech):
+    _to_confirm(bot, fake_llm, fake_speech)
+
+    assert bot.text("yes that's right")[0] != t("report.confirm.help", EN)

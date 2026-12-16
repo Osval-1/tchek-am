@@ -8,7 +8,10 @@ from .catalog_agent import AGENT_COPY
 from .catalog_appeals import APPEAL_COPY
 from .catalog_message import MESSAGE_CHECK_COPY
 
-_PICKER = "Choisissez votre langue / Choose your language / Pick your language:\n1. Français\n2. English\n3. Pidgin"
+_PICKER = (
+    "Bonjour, hello, how far ! Quelle langue préférez-vous ? / Which language do you prefer? / "
+    "Which language you wan use?\nFrançais, English, Pidgin"
+)
 
 CATALOG: dict[str, dict[str, str]] = {
     "lang.picker": {
@@ -18,34 +21,19 @@ CATALOG: dict[str, dict[str, str]] = {
     },
     "menu.main": {
         "fr": (
-            "Que voulez-vous faire ?\n"
-            "1. Vérifier un numéro\n"
-            "2. Vérifier une photo\n"
-            "3. Vérifier un message\n"
-            "4. Signaler une arnaque\n"
-            "5. Aide\n"
-            "6. Contester un signalement\n"
-            "0 = menu, LANG = langue"
+            "Envoyez-moi un numéro, une photo, une note vocale ou un message à vérifier. "
+            "Si vous avez été arnaqué, dites-le-moi et je vous aide à le signaler. "
+            "(LANG pour changer de langue)"
         ),
         "en": (
-            "What would you like to do?\n"
-            "1. Check a number\n"
-            "2. Check a photo\n"
-            "3. Check a message\n"
-            "4. Report a scam\n"
-            "5. Help\n"
-            "6. Contest a report\n"
-            "0 = menu, LANG = language"
+            "Send me a number, a photo, a voice note or a message to check. "
+            "If you've been scammed, tell me and I'll help you report it. "
+            "(LANG to change language)"
         ),
         "pcm": (
-            "Wetin you want do?\n"
-            "1. Check one number\n"
-            "2. Check one photo\n"
-            "3. Check one message\n"
-            "4. Report one scam\n"
-            "5. Help\n"
-            "6. Contest one report\n"
-            "0 = menu, LANG = language"
+            "Send me number, photo, voice note or message make I check am. "
+            "If dem scam you, tell me and I go help you report am. "
+            "(LANG for change language)"
         ),  # needs native review
     },
     "menu.welcome": {
@@ -74,51 +62,51 @@ CATALOG: dict[str, dict[str, str]] = {
         "pcm": "Paste di message wey you want check for here.",  # needs native review
     },
     "prompt.no_number": {
-        "fr": "Je ne trouve pas de numéro camerounais valide. Réessayez, ou tapez 0 pour le menu.",
-        "en": "I can't find a valid Cameroonian number. Try again, or type 0 for the menu.",
-        "pcm": "I no see correct Cameroon number. Try again, or type 0 for menu.",  # needs native review
+        "fr": "Je ne trouve pas de numéro camerounais valide. Réessayez, ou dites « menu ».",
+        "en": "I can't find a valid Cameroonian number. Try again, or say “menu”.",
+        "pcm": "I no see correct Cameroon number. Try again, or talk “menu”.",  # needs native review
     },
     "prompt.expected_photo": {
-        "fr": "J'attends une photo. Envoyez-la, ou tapez 0 pour le menu.",
-        "en": "I'm waiting for a photo. Send it, or type 0 for the menu.",
-        "pcm": "I dey wait for photo. Send am, or type 0 for menu.",  # needs native review
+        "fr": "J'attends une photo. Envoyez-la, ou dites « menu ».",
+        "en": "I'm waiting for a photo. Send it, or say “menu”.",
+        "pcm": "I dey wait for photo. Send am, or talk “menu”.",  # needs native review
     },
     "prompt.expected_message": {
-        "fr": "J'attends le texte du message. Collez-le, ou tapez 0 pour le menu.",
-        "en": "I'm waiting for the message text. Paste it, or type 0 for the menu.",
-        "pcm": "I dey wait for di message text. Paste am, or type 0 for menu.",  # needs native review
+        "fr": "J'attends le texte du message. Collez-le, ou dites « menu ».",
+        "en": "I'm waiting for the message text. Paste it, or say “menu”.",
+        "pcm": "I dey wait for di message text. Paste am, or talk “menu”.",  # needs native review
     },
     "image.choice": {
-        "fr": "Que représente cette image ?\n1. Photo d'un produit\n2. Preuve d'arnaque",
-        "en": "What is this image?\n1. Product photo\n2. Scam evidence",
-        "pcm": "Wetin be dis image?\n1. Photo of product\n2. Proof of scam",  # needs native review
+        "fr": "Cette image, c'est la photo d'un produit à vérifier, ou une preuve d'arnaque à signaler ?",
+        "en": "Is this a photo of a product you want checked, or evidence of a scam you want to report?",
+        "pcm": "Dis image na photo of product wey you wan check, or proof of scam wey you wan report?",  # needs native review
     },
     "help.main": {
         "fr": (
             "Tchek-Am vous aide à vérifier un numéro, une photo ou un message avant de payer.\n"
             "Envoyez simplement un numéro, une photo ou un message.\n"
-            "0 = menu, LANG = langue, STOP GROUPE = ne plus être pris en compte dans les groupes partenaires."
+            "LANG = langue, STOP GROUPE = ne plus être pris en compte dans les groupes partenaires."
         ),
         "en": (
             "Tchek-Am helps you check a number, a photo or a message before you pay.\n"
             "Just send a number, a photo or a message.\n"
-            "0 = menu, LANG = language, STOP GROUP = stop being included in partner groups."
+            "LANG = language, STOP GROUP = stop being included in partner groups."
         ),
         "pcm": (
             "Tchek-Am dey help you check number, photo or message before you pay.\n"
             "Just send number, photo or message.\n"
-            "0 = menu, LANG = language, STOP GROUP = make una no put me for partner groups again."
+            "LANG = language, STOP GROUP = make una no put me for partner groups again."
         ),  # needs native review
     },
     "common.coming_soon": {
-        "fr": "Cette fonction arrive bientôt. Tapez 0 pour le menu.",
-        "en": "This feature is coming soon. Type 0 for the menu.",
-        "pcm": "Dis thing de come soon. Type 0 for menu.",  # needs native review
+        "fr": "Cette fonction arrive bientôt. Dites « menu » pour revenir au début.",
+        "en": "This feature is coming soon. Say “menu” to start over.",
+        "pcm": "Dis thing de come soon. Talk “menu” to start again.",  # needs native review
     },
     "common.unsupported": {
-        "fr": "Je ne peux pas lire ce type de message. Tapez 0 pour le menu.",
-        "en": "I can't read this kind of message. Type 0 for the menu.",
-        "pcm": "I no fit read dis kind message. Type 0 for menu.",  # needs native review
+        "fr": "Je ne peux pas lire ce type de message. Dites « menu » pour revenir au début.",
+        "en": "I can't read this kind of message. Say “menu” to start over.",
+        "pcm": "I no fit read dis kind message. Talk “menu” to start again.",  # needs native review
     },
     "check.number.header": {
         "fr": "📞 {number} ({operator})",
@@ -196,9 +184,9 @@ CATALOG: dict[str, dict[str, str]] = {
         "pcm": "Tips: better pay when dem deliver, meet for public place, and check say di name wey show for MoMo/OM na di seller own.",  # needs native review
     },
     "check.number.footer": {
-        "fr": "Pour signaler ce numéro : répondez 4. Si c'est votre numéro et que vous n'êtes pas d'accord : répondez CONTESTER.",
-        "en": "To report this number: reply 4. If this is your number and you disagree: reply APPEAL.",
-        "pcm": "To report dis number: reply 4. If na your number and you no agree: reply APPEAL.",  # needs native review
+        "fr": "Pour signaler ce numéro, dites-le-moi. Si c'est votre numéro et que vous n'êtes pas d'accord, dites que vous voulez contester.",
+        "en": "To report this number, just tell me. If this is your number and you disagree, say you want to contest it.",
+        "pcm": "To report dis number, just tell me. If na your number and you no agree, talk say you wan contest am.",  # needs native review
     },
     "check.number.too_many": {
         "fr": "Vous avez envoyé plus de 3 numéros : j'ai vérifié les 3 premiers.",
@@ -246,9 +234,9 @@ CATALOG: dict[str, dict[str, str]] = {
         "pcm": "🔎 Dis photo dey online too: {domains}",  # needs native review
     },
     "check.photo.failed": {
-        "fr": "Je n'ai pas pu traiter cette photo. Renvoyez-la, ou tapez 0 pour le menu.",
-        "en": "I could not process this photo. Please send it again, or type 0 for the menu.",
-        "pcm": "I no fit process dis photo. Abeg send am again, or type 0 for menu.",  # needs native review
+        "fr": "Je n'ai pas pu traiter cette photo. Renvoyez-la, ou dites « menu ».",
+        "en": "I could not process this photo. Please send it again, or say “menu”.",
+        "pcm": "I no fit process dis photo. Abeg send am again, or talk “menu”.",  # needs native review
     },
     "check.photo.rejected": {
         "fr": "Ce fichier n'est pas une photo que je peux lire. Envoyez une image JPEG ou PNG.",
@@ -272,7 +260,7 @@ CATALOG: dict[str, dict[str, str]] = {
             "• capture du SMS MoMo / Orange Money du paiement\n"
             "• capture de l'annonce du produit\n"
             "• une note vocale ou un texte qui raconte ce qui s'est passé\n"
-            "Quand vous avez terminé, répondez FINI (ou 1). ANNULER pour arrêter."
+            "Quand vous avez tout envoyé, dites-le-moi simplement (« c'est tout »). Dites « annuler » pour arrêter."
         ),
         "en": (
             "Report a scam: send me your evidence, one item per message.\n"
@@ -280,7 +268,7 @@ CATALOG: dict[str, dict[str, str]] = {
             "• a screenshot of the MoMo / Orange Money payment SMS\n"
             "• a screenshot of the product post\n"
             "• a voice note or a text telling what happened\n"
-            "When you have finished, reply DONE (or 1). CANCEL to stop."
+            "When you have finished, just tell me you're done. Say cancel to stop."
         ),
         "pcm": (
             "Report scam: send me your evidence, one by one.\n"
@@ -288,7 +276,7 @@ CATALOG: dict[str, dict[str, str]] = {
             "• screenshot of di MoMo / Orange Money SMS for di payment\n"
             "• screenshot of di product post\n"
             "• voice note or text wey talk wetin happen\n"
-            "When you finish, reply DONE (or 1). CANCEL to stop."
+            "When you finish, just tell me you're done. Say cancel to stop."
         ),  # needs native review
     },
     "report.count.image_one": {
@@ -317,29 +305,29 @@ CATALOG: dict[str, dict[str, str]] = {
         "pcm": "no file",  # needs native review
     },
     "report.ack": {
-        "fr": "✅ Reçu : {items}. Envoyez la suite, ou FINI quand vous avez terminé.",
-        "en": "✅ Received: {items}. Send more, or DONE when you have finished.",
-        "pcm": "✅ I don receive: {items}. Send more, or DONE when you finish.",  # needs native review
+        "fr": "✅ Reçu : {items}. Envoyez la suite, ou dites-moi quand vous avez terminé.",
+        "en": "✅ Received: {items}. Send more, or tell me when you're done.",
+        "pcm": "✅ I don receive: {items}. Send more, or tell me when you finish.",  # needs native review
     },
     "report.story_noted": {
-        "fr": "📝 Noté. Envoyez la suite, ou FINI quand vous avez terminé.",
-        "en": "📝 Noted. Send more, or DONE when you have finished.",
-        "pcm": "📝 I don note am. Send more, or DONE when you finish.",  # needs native review
+        "fr": "📝 Noté. Envoyez la suite, ou dites-moi quand vous avez terminé.",
+        "en": "📝 Noted. Send more, or tell me when you're done.",
+        "pcm": "📝 I don note am. Send more, or tell me when you finish.",  # needs native review
     },
     "report.story_full": {
-        "fr": "Votre récit est déjà long, merci. Envoyez des captures d'écran, ou FINI pour continuer.",
-        "en": "Your account of events is already long, thank you. Send screenshots, or DONE to continue.",
-        "pcm": "Your story don long well, tank you. Send screenshot, or DONE to continue.",  # needs native review
+        "fr": "Votre récit est déjà long, merci. Envoyez des captures d'écran, ou dites que c'est fini pour continuer.",
+        "en": "Your account of events is already long, thank you. Send screenshots, or say you're done to continue.",
+        "pcm": "Your story don long well, tank you. Send screenshot, or say you're done to continue.",  # needs native review
     },
     "report.limit_items": {
-        "fr": "Merci, vous avez déjà envoyé 10 fichiers, c'est le maximum. Répondez FINI pour continuer.",
-        "en": "Thank you, you have already sent 10 files, which is the maximum. Reply DONE to continue.",
-        "pcm": "Tank you, you don send 10 files, na di maximum. Reply DONE to continue.",  # needs native review
+        "fr": "Merci, vous avez déjà envoyé 10 fichiers, c'est le maximum. Dites-moi que c'est fini pour continuer.",
+        "en": "Thank you, you have already sent 10 files, which is the maximum. Tell me you're done to continue.",
+        "pcm": "Tank you, you don send 10 files, na di maximum. Tell me you're done to continue.",  # needs native review
     },
     "report.limit_size": {
-        "fr": "Désolé, ce fichier dépasse la taille totale autorisée (15 Mo). Il n'a pas été ajouté. Répondez FINI pour continuer.",
-        "en": "Sorry, this file goes over the total size allowed (15 MB). It was not added. Reply DONE to continue.",
-        "pcm": "Sorry, dis file pass di total size wey we allow (15 MB). I no add am. Reply DONE to continue.",  # needs native review
+        "fr": "Désolé, ce fichier dépasse la taille totale autorisée (15 Mo). Il n'a pas été ajouté. Dites-moi que c'est fini pour continuer.",
+        "en": "Sorry, this file goes over the total size allowed (15 MB). It was not added. Tell me you're done to continue.",
+        "pcm": "Sorry, dis file pass di total size wey we allow (15 MB). I no add am. Tell me you're done to continue.",  # needs native review
     },
     "report.file_failed": {
         "fr": "Désolé, je n'ai pas pu lire ce fichier. Merci de le renvoyer.",
@@ -352,14 +340,14 @@ CATALOG: dict[str, dict[str, str]] = {
         "pcm": "I no fit use dis kind file. Send images, voice notes or text.",  # needs native review
     },
     "report.need_one_item": {
-        "fr": "Envoyez au moins une capture d'écran, une note vocale ou un texte avant de répondre FINI.",
-        "en": "Send at least one screenshot, voice note or text before replying DONE.",
-        "pcm": "Send at least one screenshot, voice note or text before you reply DONE.",  # needs native review
+        "fr": "Envoyez au moins une capture d'écran, une note vocale ou un texte avant de me dire que c'est fini.",
+        "en": "Send at least one screenshot, voice note or text before telling me you're done.",
+        "pcm": "Send at least one screenshot, voice note or text before you tell me you're done.",  # needs native review
     },
     "report.still_processing": {
-        "fr": "Je traite encore vos fichiers. Renvoyez FINI dans un instant.",
-        "en": "I'm still processing your files. Send DONE again in a moment.",
-        "pcm": "I still dey work on your files. Send DONE again small time.",  # needs native review
+        "fr": "Je traite encore vos fichiers. Redites-moi que c'est fini dans un instant.",
+        "en": "I'm still processing your files. Tell me you're done again in a moment.",
+        "pcm": "I still dey work on your files. Tell me you're done again small time.",  # needs native review
     },
     "report.analysing": {
         "fr": "🔎 J'analyse vos preuves, cela peut prendre une minute…",
@@ -372,14 +360,14 @@ CATALOG: dict[str, dict[str, str]] = {
         "pcm": "I still dey check your evidence. Abeg wait small.",  # needs native review
     },
     "report.analysis_failed": {
-        "fr": "Désolé, l'analyse n'a pas abouti. Répondez FINI pour réessayer.",
-        "en": "Sorry, the analysis did not finish. Reply DONE to try again.",
-        "pcm": "Sorry, di check no finish. Reply DONE to try again.",  # needs native review
+        "fr": "Désolé, l'analyse n'a pas abouti. Dites-moi que c'est fini pour réessayer.",
+        "en": "Sorry, the analysis did not finish. Tell me you're done to try again.",
+        "pcm": "Sorry, di check no finish. Tell me you're done to try again.",  # needs native review
     },
     "report.cancelled": {
-        "fr": "Votre signalement est annulé. Tapez 0 pour le menu.",
-        "en": "Your report has been cancelled. Type 0 for the menu.",
-        "pcm": "Your report don cancel. Type 0 for menu.",  # needs native review
+        "fr": "Votre signalement est annulé. Dites « menu » pour revenir au début.",
+        "en": "Your report has been cancelled. Say “menu” to start over.",
+        "pcm": "Your report don cancel. Talk “menu” to start again.",  # needs native review
     },
     "report.ask_details": {
         "fr": "Je n'ai pas bien compris certains détails. Tapez le numéro du vendeur et le montant payé (exemple : 677123456 25000).",
@@ -397,9 +385,9 @@ CATALOG: dict[str, dict[str, str]] = {
         "pcm": "You get one report wey you don start ({items}).\n1. Continue dat report\n2. Start new one",  # needs native review
     },
     "report.resumed": {
-        "fr": "D'accord, on continue ({items}). Envoyez la suite, ou FINI quand vous avez terminé.",
-        "en": "OK, let's continue ({items}). Send more, or DONE when you have finished.",
-        "pcm": "OK, make we continue ({items}). Send more, or DONE when you finish.",  # needs native review
+        "fr": "D'accord, on continue ({items}). Envoyez la suite, ou dites-moi quand vous avez terminé.",
+        "en": "OK, let's continue ({items}). Send more, or tell me when you're done.",
+        "pcm": "OK, make we continue ({items}). Send more, or tell me when you finish.",  # needs native review
     },
     "report.summary_neutral": {
         "fr": "Signalement d'un problème avec un vendeur, avec les preuves jointes.",
@@ -407,84 +395,93 @@ CATALOG: dict[str, dict[str, str]] = {
         "pcm": "Report of one wahala with one seller, with di evidence wey dey attached.",  # needs native review
     },
     "report.files_lost_one": {
-        "fr": "Désolé, 1 fichier n'a pas pu être lu. Merci de le renvoyer, puis répondez FINI.",
-        "en": "Sorry, 1 file could not be read. Please resend it, then reply DONE.",
-        "pcm": "Sorry, I no fit read 1 file. Abeg send am again, then reply DONE.",  # needs native review
+        "fr": "Désolé, 1 fichier n'a pas pu être lu. Merci de le renvoyer, puis dites-moi que c'est fini.",
+        "en": "Sorry, 1 file could not be read. Please resend it, then tell me you're done.",
+        "pcm": "Sorry, I no fit read 1 file. Abeg send am again, then tell me you're done.",  # needs native review
     },
     "report.files_lost": {
-        "fr": "Désolé, {n} fichiers n'ont pas pu être lus. Merci de les renvoyer, puis répondez FINI.",
-        "en": "Sorry, {n} files could not be read. Please resend them, then reply DONE.",
-        "pcm": "Sorry, I no fit read {n} files. Abeg send dem again, then reply DONE.",  # needs native review
+        "fr": "Désolé, {n} fichiers n'ont pas pu être lus. Merci de les renvoyer, puis dites-moi que c'est fini.",
+        "en": "Sorry, {n} files could not be read. Please resend them, then tell me you're done.",
+        "pcm": "Sorry, I no fit read {n} files. Abeg send dem again, then tell me you're done.",  # needs native review
     },
     "report.confirm.list": {
         "fr": (
-            "📋 Voici ce que j'ai compris. Vérifiez :\n"
-            "1. Numéro(s) du vendeur : {sellers}\n"
-            "2. Nom(s) MoMo / Orange Money : {payees}\n"
-            "3. Montant : {amount}\n"
-            "4. Date : {date}\n"
-            "5. Résumé : {summary}\n"
+            "📋 Voici ce que j'ai compris :\n"
+            "• Numéro(s) du vendeur : {sellers}\n"
+            "• Nom(s) MoMo / Orange Money : {payees}\n"
+            "• Montant : {amount}\n"
+            "• Date : {date}\n"
+            "• Résumé : {summary}\n"
             "Fichiers reçus : {items}\n\n"
-            "Répondez OK pour confirmer, ou « numéro nouvelle valeur » pour corriger "
-            "(exemple : 1 677123456). ANNULER pour annuler, 0 pour le menu (le brouillon est gardé)."
+            "Est-ce correct ? Dites « oui » pour continuer, ou dites-moi simplement ce qu'il faut "
+            "corriger (par exemple « le montant était 25 000 » ou « le numéro du vendeur est le "
+            "677 12 34 56 »). Dites « annuler » pour arrêter ; avec « menu », votre brouillon "
+            "est gardé."
         ),
         "en": (
-            "📋 Here is what I understood. Please check:\n"
-            "1. Seller number(s): {sellers}\n"
-            "2. MoMo / Orange Money name(s): {payees}\n"
-            "3. Amount: {amount}\n"
-            "4. Date: {date}\n"
-            "5. Summary: {summary}\n"
+            "📋 Here's what I understood:\n"
+            "• Seller number(s): {sellers}\n"
+            "• MoMo / Orange Money name(s): {payees}\n"
+            "• Amount: {amount}\n"
+            "• Date: {date}\n"
+            "• Summary: {summary}\n"
             "Files received: {items}\n\n"
-            'Reply OK to confirm, or "number new value" to change a line '
-            "(example: 1 677123456). CANCEL to cancel, 0 for the menu (your draft is kept)."
+            "Is that right? Say “yes” to continue, or just tell me what to change (for example "
+            "“the amount was 25 000” or “the seller's number is 677 12 34 56”). Say “cancel” to "
+            "stop; if you say “menu”, your draft is kept."
         ),
         "pcm": (
-            "📋 Na wetin I understand be dis. Abeg check am:\n"
-            "1. Seller number(s): {sellers}\n"
-            "2. MoMo / Orange Money name(s): {payees}\n"
-            "3. Money: {amount}\n"
-            "4. Date: {date}\n"
-            "5. Summary: {summary}\n"
+            "📋 Na wetin I understand be dis:\n"
+            "• Seller number(s): {sellers}\n"
+            "• MoMo / Orange Money name(s): {payees}\n"
+            "• Money: {amount}\n"
+            "• Date: {date}\n"
+            "• Summary: {summary}\n"
             "Files wey I receive: {items}\n\n"
-            'Reply OK to confirm, or "number new value" to change one line '
-            "(example: 1 677123456). CANCEL to stop, 0 for menu (I go keep your draft)."
+            "E correct? Talk “yes” make we continue, or just tell me wetin you want change (for "
+            "example “di money na 25 000” or “di seller number na 677 12 34 56”). Talk “cancel” "
+            "to stop; if you talk “menu”, I go keep your draft."
         ),  # needs native review
     },
+    "report.confirm.updated": {
+        "fr": "C'est noté, j'ai mis à jour.",
+        "en": "Got it, I've updated that.",
+        "pcm": "I don hear, I don update am.",  # needs native review
+    },
     "report.confirm.help": {
-        "fr": "Je n'ai pas compris. Répondez OK, ou « numéro nouvelle valeur » avec un numéro de 1 à 5 (exemple : 3 25000). Un tiret efface les champs 2 à 4 (exemple : 4 -).",
-        "en": 'I did not understand. Reply OK, or "number new value" with a number from 1 to 5 (example: 3 25000). A dash clears fields 2 to 4 (example: 4 -).',
-        "pcm": 'I no understand. Reply OK, or "number new value" with number from 1 to 5 (example: 3 25000). Dash go clear fields 2 to 4 (example: 4 -).',  # needs native review
+        "fr": "Je n'ai pas compris ce qu'il faut changer. Dites-moi par exemple « le montant était 25 000 », « c'était le 12 mars 2026 » ou « le numéro du vendeur est le 677 12 34 56 ». Si tout est correct, dites « oui ».",
+        "en": "I didn't catch what to change. You can say things like “the amount was 25 000”, “it happened on 12 March 2026” or “the seller's number is 677 12 34 56”. If everything is right, say “yes”.",
+        "pcm": "I no catch wetin you want change. You fit talk like “di money na 25 000”, “e happen for 12 March 2026” or “di seller number na 677 12 34 56”. If everything correct, talk “yes”.",  # needs native review
     },
     "report.confirm.bad_number": {
-        "fr": "Je ne trouve pas de numéro camerounais valide. Exemple : 1 677123456 (jusqu'à 3 numéros).",
-        "en": "I can't find a valid Cameroonian number. Example: 1 677123456 (up to 3 numbers).",
-        "pcm": "I no see correct Cameroon number. Example: 1 677123456 (up to 3 numbers).",  # needs native review
+        "fr": "Je ne trouve pas de numéro camerounais valide là-dedans. Donnez-moi le numéro du vendeur, par exemple 677 12 34 56 (jusqu'à 3 numéros).",
+        "en": "I can't find a valid Cameroonian number in that. Give me the seller's number, for example 677 12 34 56 (up to 3 numbers).",
+        "pcm": "I no see correct Cameroon number for dat one. Give me di seller number, for example 677 12 34 56 (up to 3 numbers).",  # needs native review
     },
     "report.confirm.bad_name": {
-        "fr": "Je n'ai pas pu lire ce nom (60 caractères maximum chacun). Exemple : 2 Jean Dupont, Marie Ngo. Tapez 2 - pour effacer.",
-        "en": "I could not read that name (60 characters at most each). Example: 2 Jean Dupont, Marie Ngo. Type 2 - to clear it.",
-        "pcm": "I no fit read dat name (60 letters at most for each). Example: 2 Jean Dupont, Marie Ngo. Type 2 - to clear am.",  # needs native review
+        "fr": "Je n'ai pas pu lire ce nom (60 caractères maximum chacun). Dites-moi le nom du compte MoMo / Orange Money, par exemple « le nom est Jean Dupont ». Dites « pas de nom » pour l'effacer.",
+        "en": "I couldn't read that name (60 characters at most each). Tell me the name on the MoMo / Orange Money account, for example “the name was Jean Dupont”. Say “no name” to remove it.",
+        "pcm": "I no fit read dat name (60 letters at most for each). Tell me di name for di MoMo / Orange Money account, for example “di name na Jean Dupont”. Talk “no name” to remove am.",  # needs native review
     },
     "report.confirm.bad_amount": {
-        "fr": "Montant non valide. Exemple : 3 25000 (en FCFA, au maximum 100 000 000). Tapez 3 - pour effacer.",
-        "en": "That amount is not valid. Example: 3 25000 (in FCFA, 100,000,000 at most). Type 3 - to clear it.",
-        "pcm": "Dat amount no correct. Example: 3 25000 (for FCFA, 100,000,000 at most). Type 3 - to clear am.",  # needs native review
+        "fr": "Je n'ai pas pu lire ce montant. Dites-moi le montant en FCFA, par exemple « le montant était 25 000 » (100 000 000 au maximum). Dites « pas de montant » pour l'effacer.",
+        "en": "I couldn't read that amount. Tell me the amount in FCFA, for example “the amount was 25 000” (100,000,000 at most). Say “no amount” to remove it.",
+        "pcm": "I no fit read dat amount. Tell me di money for FCFA, for example “di money na 25 000” (100,000,000 at most). Talk “no amount” to remove am.",  # needs native review
     },
     "report.confirm.bad_date": {
-        "fr": "Date non valide (pas dans le futur, pas plus de 5 ans). Exemples : 4 20/11/2026 ou 4 12 mars 2026. Tapez 4 - pour effacer.",
-        "en": "That date is not valid (not in the future, not older than 5 years). Examples: 4 20/11/2026 or 4 12 March 2026. Type 4 - to clear it.",
-        "pcm": "Dat date no correct (no future date, no pass 5 years). Examples: 4 20/11/2026 or 4 12 March 2026. Type 4 - to clear am.",  # needs native review
+        "fr": "Cette date ne convient pas (pas dans le futur, pas plus de 5 ans). Essayez « c'était le 20/11/2026 », « le 12 mars 2026 » ou « hier ». Dites « pas de date » pour l'effacer.",
+        "en": "That date doesn't work (not in the future, not older than 5 years). Try “it was on 20/11/2026”, “on 12 March 2026” or “yesterday”. Say “no date” to remove it.",
+        "pcm": "Dat date no work (no future date, no pass 5 years). Try “e happen for 20/11/2026”, “for 12 March 2026” or “yesterday”. Talk “no date” to remove am.",  # needs native review
     },
     "report.confirm.bad_summary": {
-        "fr": "Le résumé doit faire entre 1 et 500 caractères. Exemple : 5 J'ai payé le téléphone mais il n'a jamais été livré.",
-        "en": "The summary must be between 1 and 500 characters. Example: 5 I paid for the phone but it was never delivered.",
-        "pcm": "Di summary must be 1 to 500 letters. Example: 5 I pay for di phone but dem never deliver am.",  # needs native review
+        "fr": "Le résumé doit faire entre 1 et 500 caractères. Dites-moi en une ou deux phrases ce qui s'est passé, par exemple « résumé : j'ai payé le téléphone mais il n'a jamais été livré ».",
+        "en": "The summary has to be between 1 and 500 characters. Tell me in a sentence or two what happened, for example “summary: I paid for the phone but it was never delivered”.",
+        "pcm": "Di summary must be 1 to 500 letters. Tell me for one or two sentences wetin happen, for example “summary: I pay for di phone but dem never deliver am”.",  # needs native review
     },
     "report.confirm.need_seller": {
-        "fr": "Il me faut au moins un numéro de vendeur valide pour envoyer le signalement. Tapez le numéro après « 1 » (exemple : 1 677123456).",
-        "en": 'I need at least one valid seller number to send the report. Type the number after "1" (example: 1 677123456).',
-        "pcm": 'I need at least one correct seller number to send di report. Type di number after "1" (example: 1 677123456).',  # needs native review
+        "fr": "Il me faut au moins un numéro de vendeur valide pour envoyer le signalement. Donnez-moi le numéro du vendeur.",
+        "en": "I need at least one valid seller number to send the report. Give me the seller's number.",
+        "pcm": "I need at least one correct seller number to send di report. Give me di seller number.",  # needs native review
     },
     # legal review: wording must be checked by the lawyer
     "report.false_warning": {
@@ -503,7 +500,7 @@ CATALOG: dict[str, dict[str, str]] = {
             "publique.\n\n"
             "{warning}\n\n"
             "Conditions complètes : {url}\n\n"
-            "1 = j'accepte, 2 = j'annule"
+            "Répondez « j'accepte » pour envoyer, ou « j'annule » pour arrêter."
         ),
         "en": (
             "Before sending, please confirm:\n"
@@ -514,7 +511,7 @@ CATALOG: dict[str, dict[str, str]] = {
             "• it is never shown to buyers and my identity is never made public.\n\n"
             "{warning}\n\n"
             "Full terms: {url}\n\n"
-            "1 = I agree, 2 = cancel"
+            "Reply “I agree” to send it, or “cancel” to stop."
         ),
         "pcm": (
             "Before I send am, abeg confirm:\n"
@@ -524,18 +521,18 @@ CATALOG: dict[str, dict[str, str]] = {
             "• dem no go ever show am to buyers, and dem no go ever show my identity to people.\n\n"
             "{warning}\n\n"
             "Full terms: {url}\n\n"
-            "1 = I agree, 2 = cancel"
+            "Reply “I agree” to send am, or “cancel” to stop."
         ),  # needs native review
     },
     "report.consent.declined": {
-        "fr": "Pas de problème, rien n'est envoyé et votre signalement est annulé. Merci de votre temps. Tapez 0 pour le menu.",
-        "en": "No problem, nothing is sent and your report is cancelled. Thank you for your time. Type 0 for the menu.",
-        "pcm": "No wahala, we no send anything and your report don cancel. Thank you for your time. Type 0 for menu.",  # needs native review
+        "fr": "Pas de problème, rien n'est envoyé et votre signalement est annulé. Merci de votre temps. Dites « menu » pour revenir au début.",
+        "en": "No problem, nothing is sent and your report is cancelled. Thank you for your time. Say “menu” to start over.",
+        "pcm": "No wahala, we no send anything and your report don cancel. Thank you for your time. Talk “menu” to start again.",  # needs native review
     },
     "report.optin.ask": {
-        "fr": "Pouvons-nous utiliser vos notes vocales et vos corrections pour améliorer la reconnaissance vocale ? C'est indépendant de votre signalement.\n1 = oui, 2 = non",
-        "en": "May we use your voice notes and your corrections to improve speech recognition? This is separate from your report.\n1 = yes, 2 = no",
-        "pcm": "We fit use your voice notes and your corrections to make speech recognition better? Dis one no concern your report.\n1 = yes, 2 = no",  # needs native review
+        "fr": "Pouvons-nous utiliser vos notes vocales et vos corrections pour améliorer la reconnaissance vocale ? C'est indépendant de votre signalement. Répondez oui ou non.",
+        "en": "May we use your voice notes and your corrections to improve speech recognition? This is separate from your report. Reply yes or no.",
+        "pcm": "We fit use your voice notes and your corrections to make speech recognition better? Dis one no concern your report. Reply yes or no.",  # needs native review
     },
     "report.limit_reached": {
         "fr": "Vous avez atteint la limite de {n} signalements par jour. Merci de réessayer demain.",
@@ -583,14 +580,14 @@ CATALOG: dict[str, dict[str, str]] = {
         "pcm": "We need small more information for your report ({reference}). Di moderator ask:",  # needs native review
     },
     "notify.need_info.reply": {
-        "fr": "Répondez ici avec d'autres preuves ou détails, puis envoyez FINI.",
-        "en": "Reply here with more evidence or details, then send DONE.",
-        "pcm": "Reply here with more evidence or details, then send DONE.",  # needs native review
+        "fr": "Répondez ici avec d'autres preuves ou détails, puis dites que c'est fini.",
+        "en": "Reply here with more evidence or details, then tell me you're done.",
+        "pcm": "Reply here with more evidence or details, then tell me you're done.",  # needs native review
     },
     "notify.need_info.reply_busy": {
-        "fr": "Pour répondre, envoyez MENU, puis 4, puis vos preuves ou détails, puis FINI.",
-        "en": "To answer, send MENU, then 4, then your evidence or details, then DONE.",
-        "pcm": "To answer, send MENU, then 4, then your evidence or details, then DONE.",  # needs native review
+        "fr": "Pour répondre, envoyez le mot « signaler », puis vos preuves ou détails, et dites-moi quand c'est fini.",
+        "en": "To answer, send the word “report”, then your evidence or details, and tell me when you're done.",
+        "pcm": "To answer, send the word “report”, then your evidence or details, and tell me when you're done.",  # needs native review
     },
     "notify.need_info.generic_question": {
         "fr": "Merci d'ajouter des preuves ou des détails supplémentaires.",
@@ -634,9 +631,9 @@ CATALOG: dict[str, dict[str, str]] = {
         "pcm": "More help: {url}",  # needs native review
     },
     "report.needs_info.resume": {
-        "fr": "Votre signalement ({reference}) attend un complément. Le modérateur demande :\n{question}\n\nEnvoyez vos preuves ou détails, puis FINI. ANNULER pour répondre plus tard.",
-        "en": "Your report ({reference}) is waiting for more information. The moderator asks:\n{question}\n\nSend your evidence or details, then DONE. CANCEL to reply later.",
-        "pcm": "Your report ({reference}) dey wait for more information. Di moderator ask:\n{question}\n\nSend your evidence or details, then DONE. CANCEL if you wan reply later.",  # needs native review
+        "fr": "Votre signalement ({reference}) attend un complément. Le modérateur demande :\n{question}\n\nEnvoyez vos preuves ou détails, puis dites-moi que c'est fini. Dites « annuler » pour répondre plus tard.",
+        "en": "Your report ({reference}) is waiting for more information. The moderator asks:\n{question}\n\nSend your evidence or details, then tell me you're done. Say “cancel” to reply later.",
+        "pcm": "Your report ({reference}) dey wait for more information. Di moderator ask:\n{question}\n\nSend your evidence or details, then tell me say you don finish. Talk “cancel” if you wan reply later.",  # needs native review
     },
     "report.needs_info.resubmitted": {
         "fr": "Merci, votre signalement est de nouveau dans la file de relecture (référence : {reference}). Nous vous écrirons ici dès qu'il y aura une décision.",
@@ -644,19 +641,19 @@ CATALOG: dict[str, dict[str, str]] = {
         "pcm": "Thanks, your report don go back for review queue (ref {reference}). We go message you here when decision dey.",  # needs native review
     },
     "report.needs_info.need_content": {
-        "fr": "Ajoutez d'abord au moins une preuve (photo, note vocale) ou un message avec les détails demandés, puis envoyez FINI.",
-        "en": "Please add at least one new piece of evidence (photo, voice note) or a message with the details asked for, then send DONE.",
-        "pcm": "Abeg add at least one new evidence (photo, voice note) or message with di details dem ask for, then send DONE.",  # needs native review
+        "fr": "Ajoutez d'abord au moins une preuve (photo, note vocale) ou un message avec les détails demandés, puis dites que c'est fini.",
+        "en": "Please add at least one new piece of evidence (photo, voice note) or a message with the details asked for, then tell me you're done.",
+        "pcm": "Abeg add at least one new evidence (photo, voice note) or message with di details dem ask for, then tell me you're done.",  # needs native review
     },
     "report.needs_info.cancelled": {
-        "fr": "D'accord, votre signalement reste en attente de complément. Vous pourrez répondre plus tard en tapant 4. Tapez 0 pour le menu.",
-        "en": "OK, your report stays on hold for more information. You can reply later by typing 4. Type 0 for the menu.",
-        "pcm": "OK, your report go stay dey wait for more information. You fit reply later, type 4. Type 0 for menu.",  # needs native review
+        "fr": "D'accord, votre signalement reste en attente de complément. Vous pourrez répondre plus tard en tapant 4. Dites « menu » pour revenir au début.",
+        "en": "OK, your report stays on hold for more information. You can reply later by typing 4. Say “menu” to start over.",
+        "pcm": "OK, your report go stay dey wait for more information. You fit reply later, just tell me. Talk “menu” to start again.",  # needs native review
     },
     "report.needs_info.not_waiting": {
-        "fr": "Ce signalement n'attend plus de complément. Tapez 0 pour le menu.",
-        "en": "This report is no longer waiting for more information. Type 0 for the menu.",
-        "pcm": "Dis report no dey wait for more information again. Type 0 for menu.",  # needs native review
+        "fr": "Ce signalement n'attend plus de complément. Dites « menu » pour revenir au début.",
+        "en": "This report is no longer waiting for more information. Say “menu” to start over.",
+        "pcm": "Dis report no dey wait for more information again. Talk “menu” to start again.",  # needs native review
     },
     "groups.opt_out.done": {
         "fr": "C'est fait : les photos que vous avez publiées dans les groupes partenaires ont été supprimées de notre base, et vos photos de groupe ne seront plus enregistrées.",

@@ -50,7 +50,7 @@ def test_chat_and_payment_screenshots_and_audio_are_never_sent_to_the_provider(r
 
 def test_report_images_bypass_the_per_user_cap_but_not_the_budget(report, fake_web, settings):
     settings.WEB_SEARCH_PER_USER_DAY = 1
-    settings.WEB_SEARCH_MONTHLY_BUDGET = 3
+    settings.WEB_SEARCH_BUDGETS = {"fake": 3}
     for n in range(1, 6):
         add(report, n)
 

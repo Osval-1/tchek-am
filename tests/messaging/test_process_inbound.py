@@ -16,7 +16,7 @@ from tchekam.messaging.tasks import process_inbound
 def _event(payload, fixture="private_text_received"):
     data = payload(fixture)
     return InboundEvent.objects.create(
-        message_id=data["data"]["messages"]["key"]["id"], event=data["event"], payload=data
+        message_id=data["payload"]["id"], event=data["event"], payload=data
     )
 
 

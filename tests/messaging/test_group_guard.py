@@ -4,20 +4,20 @@ import httpx
 import pytest
 
 from tchekam.messaging.channel import GroupSendForbidden, is_group_jid
-from tchekam.messaging.wasender import WaSenderChannel
+from tchekam.messaging.waha import WahaChannel
 
 GROUP = "120363000000000001@g.us"
 
 
-def _wasender():
+def _waha():
     requests = []
 
     def handler(request):
         requests.append(request)
         return httpx.Response(200, json={"success": True})
 
-    channel = WaSenderChannel(
-        api_key="k", base_url="https://wasender.test/api", transport=httpx.MockTransport(handler)
+    channel = WahaChannel(
+        api_key="k", base_url="http://waha.test", transport=httpx.MockTransport(handler)
     )
     return channel, requests
 
@@ -30,8 +30,8 @@ SENDS = [
 
 
 @pytest.mark.parametrize(("method", "args"), SENDS)
-def test_wasender_refuses_every_send_to_a_group(method, args):
-    channel, requests = _wasender()
+def test_waha_refuses_every_send_to_a_group(method, args):
+    channel, requests = _waha()
 
     with pytest.raises(GroupSendForbidden):
         getattr(channel, method)(*args)
@@ -55,8 +55,8 @@ def test_allow_group_is_an_explicit_opt_in(fake_channel, method, args):
 
 
 @pytest.mark.parametrize(("method", "args"), SENDS)
-def test_wasender_allow_group_opt_in(method, args):
-    channel, requests = _wasender()
+def test_waha_allow_group_opt_in(method, args):
+    channel, requests = _waha()
 
     getattr(channel, method)(*args, allow_group=True)
 

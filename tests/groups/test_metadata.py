@@ -55,7 +55,7 @@ def test_provider_failure_raises_and_keeps_the_previous_cache(fake_channel, monk
     GroupMetadata.objects.update(fetched_at=timezone.now() - timedelta(days=2))
 
     def broken(jid):
-        raise ChannelError("WaSender groups: HTTP 500")
+        raise ChannelError("WAHA groups: HTTP 500")
 
     monkeypatch.setattr(fake_channel, "group_metadata", broken)
     with pytest.raises(ChannelError):

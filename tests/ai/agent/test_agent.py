@@ -157,7 +157,7 @@ def test_strict_tool_authorization(make_run, tool, args):
 def test_source_ownership_rechecked(make_run, actor):
     run = make_run()
     payload = run.inbound.payload
-    payload["data"]["key"]["remoteJid"] = "237690000002@s.whatsapp.net"
+    payload["payload"]["from"] = "237690000002@c.us"
     run.inbound.payload = payload
     run.inbound.save()
     with pytest.raises(AgentDenied):

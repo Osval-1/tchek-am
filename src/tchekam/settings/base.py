@@ -109,17 +109,13 @@ S3_REGION = env("S3_REGION", default="us-east-1")
 # Off by default: local SeaweedFS may not support SSE. Prod turns it on.
 S3_SSE = env.bool("S3_SSE", default=False)
 
-# Messaging: "wasender" (real provider) or "fake" (tests, offline dev).
-MESSAGING_CHANNEL = env("MESSAGING_CHANNEL", default="wasender")
-WASENDER_API_KEY = env("WASENDER_API_KEY", default="")
-WASENDER_BASE_URL = env("WASENDER_BASE_URL", default="https://www.wasenderapi.com/api")
-# Empty means the webhook rejects every request (fail closed).
-WASENDER_WEBHOOK_SECRET = env("WASENDER_WEBHOOK_SECRET", default="")
-# Failover (ISSUES.md Issue 23): a second WhatsApp number. `switch_channel` overrides the
-# active session in the database; this setting is the default before any switch.
-WASENDER_ACTIVE_SESSION = env("WASENDER_ACTIVE_SESSION", default="primary")  # primary | backup
-WASENDER_BACKUP_API_KEY = env("WASENDER_BACKUP_API_KEY", default="")
-WASENDER_BACKUP_WEBHOOK_SECRET = env("WASENDER_BACKUP_WEBHOOK_SECRET", default="")
+# Messaging: "waha" (self-hosted WhatsApp, GOWS engine) or "fake" (tests, offline dev).
+MESSAGING_CHANNEL = env("MESSAGING_CHANNEL", default="waha")
+WAHA_BASE_URL = env("WAHA_BASE_URL", default="http://localhost:3008")
+WAHA_API_KEY = env("WAHA_API_KEY", default="")
+WAHA_SESSION = env("WAHA_SESSION", default="default")
+# Shared with WAHA, which signs every webhook with it. Empty rejects every request.
+WAHA_WEBHOOK_HMAC_SECRET = env("WAHA_WEBHOOK_HMAC_SECRET", default="")
 # Wrap the channel in SafeChannel (rate limits, typing, reply-only). Tests turn it off.
 CHANNEL_SAFEGUARDS = env.bool("CHANNEL_SAFEGUARDS", default=True)
 # Global outbound budget across all workers; the per-recipient limit is fixed in messaging.limiter.
@@ -138,7 +134,7 @@ LOGGING = {
     "filters": {"redact": {"()": "tchekam.core.RedactingFilter"}},
     "handlers": {"console": {"class": "logging.StreamHandler", "filters": ["redact"]}},
     "root": {"handlers": ["console"], "level": "INFO"},
-    # httpx logs every request URL at INFO, and URLs can carry message ids (WaSender media).
+    # httpx logs every request URL at INFO, and URLs can carry message ids (media files).
     "loggers": {
         "httpx": {"level": "WARNING"},
         "httpx2": {"level": "WARNING"},
@@ -159,12 +155,14 @@ REVIEW_ETA_HOURS = env.int("REVIEW_ETA_HOURS", default=24)
 # Image embeddings: "openclip" (needs the `ml` extra) or "fake" (tests, CI, offline dev).
 EMBEDDER_BACKEND = env("EMBEDDER_BACKEND", default="openclip")
 
-# Conversational agent. Missing policy, budgets, keys or runtime cohort fail closed.
-AGENT_ENABLED = env.bool("AGENT_ENABLED", default=False)
+# Conversational agent, on by default. Missing policy, budgets or keys fail closed.
 AGENT_LANGUAGES = env.list("AGENT_LANGUAGES", default=["fr", "en"])
 AGENT_VISION_ENABLED = env.bool("AGENT_VISION_ENABLED", default=False)
-AGENT_CHAT_MODEL = env("AGENT_CHAT_MODEL", default="deepseek/deepseek-v4.1-flash-1017")
-AGENT_VISION_MODEL = env("AGENT_VISION_MODEL", default="deepseek/deepseek-v4.1-flash-1017")
+OPENROUTER_MODEL = env("OPENROUTER_MODEL", default="deepseek/deepseek-v4.1-flash-1017")
+OPENROUTER_ENDPOINTS = env.list("OPENROUTER_ENDPOINTS", default=["together/us"])
+OPENROUTER_TIMEOUT_SECONDS = env.float("OPENROUTER_TIMEOUT_SECONDS", default=30)
+AGENT_CHAT_MODEL = env("AGENT_CHAT_MODEL", default=OPENROUTER_MODEL)
+AGENT_VISION_MODEL = env("AGENT_VISION_MODEL", default=OPENROUTER_MODEL)
 AGENT_ROLE_POLICIES = env.json("AGENT_ROLE_POLICIES", default={})
 OPENROUTER_API_KEY = env("OPENROUTER_API_KEY", default="")
 AGENT_MEMORY_KEY_VERSION = env("AGENT_MEMORY_KEY_VERSION", default="v1")
@@ -173,7 +171,7 @@ AGENT_OPERATION_KEY = env("AGENT_OPERATION_KEY", default="")
 AGENT_MAX_MODEL_CALLS = env.int("AGENT_MAX_MODEL_CALLS", default=6)
 AGENT_MAX_TOOL_CALLS = env.int("AGENT_MAX_TOOL_CALLS", default=8)
 AGENT_MAX_PENDING = env.int("AGENT_MAX_PENDING", default=3)
-AGENT_MAX_OUTPUT_TOKENS = env.int("AGENT_MAX_OUTPUT_TOKENS", default=1024)
+AGENT_MAX_OUTPUT_TOKENS = env.int("AGENT_MAX_OUTPUT_TOKENS", default=4096)
 AGENT_CONTEXT_BYTES = env.int("AGENT_CONTEXT_BYTES", default=32000)
 AGENT_DEADLINE_SECONDS = env.int("AGENT_DEADLINE_SECONDS", default=60)
 AGENT_REQUEST_TIMEOUT = env.int("AGENT_REQUEST_TIMEOUT", default=20)
@@ -187,28 +185,27 @@ AGENT_TRACE_SYNTHETIC = env.bool("AGENT_TRACE_SYNTHETIC", default=False)
 LANGFUSE_PUBLIC_KEY = env("LANGFUSE_PUBLIC_KEY", default="")
 LANGFUSE_SECRET_KEY = env("LANGFUSE_SECRET_KEY", default="")
 
-# AI (Claude): "anthropic" (real API) or "fake" (tests, offline dev).
-AI_BACKEND = env("AI_BACKEND", default="anthropic")
-ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
-# Haiku for routing and classification; Sonnet only for screenshot extraction.
-AI_MODEL_FAST = env("AI_MODEL_FAST", default="claude-haiku-5-5")
-AI_MODEL_VISION = env("AI_MODEL_VISION", default="claude-sonnet-5-5")
-# Server-side refusal fallback on extraction calls (Sonnet only; Haiku has none).
-AI_REFUSAL_FALLBACK = env.bool("AI_REFUSAL_FALLBACK", default=True)
+# OpenRouter handles all extraction/classification and transcription calls.
+AI_BACKEND = env("AI_BACKEND", default="openrouter")
+SPEECH_BACKEND = env("SPEECH_BACKEND", default="openrouter")
+SPEECH_MODEL = env("SPEECH_MODEL", default="openai/whisper-large-v3")
+SPEECH_MAX_AUDIO_BYTES = env.int("SPEECH_MAX_AUDIO_BYTES", default=25 * 1024 * 1024)
+AGENT_MAX_AUDIO_SECONDS = env.int("AGENT_MAX_AUDIO_SECONDS", default=120)
+SPEECH_MAX_COST_MICROUSD = env.int("SPEECH_MAX_COST_MICROUSD", default=30000)
 
-# Speech-to-text: "groq" (Whisper API) or "fake" (tests, offline dev).
-SPEECH_BACKEND = env("SPEECH_BACKEND", default="groq")
-GROQ_API_KEY = env("GROQ_API_KEY", default="")
-GROQ_BASE_URL = env("GROQ_BASE_URL", default="https://api.groq.com/openai/v1")
-SPEECH_MODEL = env("SPEECH_MODEL", default="whisper-large-v3")
-
-# Web reverse image search: "serpapi" (Google Lens via SerpAPI) or "fake" (tests, offline dev).
-WEB_SEARCH_BACKEND = env("WEB_SEARCH_BACKEND", default="serpapi")
+# Web reverse image search providers, tried in this order (ADR-027): "serpapi" (Google Lens via
+# SerpAPI), "google_vision" (Cloud Vision Web Detection) or "fake" (tests, offline dev).
+WEB_SEARCH_BACKEND = env.list("WEB_SEARCH_BACKEND", default=["serpapi", "google_vision"])
 SERPAPI_API_KEY = env("SERPAPI_API_KEY", default="")
+GOOGLE_VISION_API_KEY = env("GOOGLE_VISION_API_KEY", default="")
 # Per user and local day, for photo checks only (report images bypass it).
 WEB_SEARCH_PER_USER_DAY = env.int("WEB_SEARCH_PER_USER_DAY", default=5)
-# Provider calls per local month, report images included; a cache hit never counts.
-WEB_SEARCH_MONTHLY_BUDGET = env.int("WEB_SEARCH_MONTHLY_BUDGET", default=1000)
+# Calls per provider and local month, report images included; a cache hit never counts. The
+# defaults are the free allowances: raising one can start paid use.
+WEB_SEARCH_BUDGETS = {
+    "serpapi": env.int("SERPAPI_MONTHLY_BUDGET", default=250),
+    "google_vision": env.int("GOOGLE_VISION_MONTHLY_BUDGET", default=1000),
+}
 
 # Number of trusted reverse proxies in front of Django. 0: ignore X-Forwarded-For and use
 # REMOTE_ADDR. N: the client IP is the N-th entry from the RIGHT of X-Forwarded-For (the one our

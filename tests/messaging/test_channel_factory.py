@@ -2,7 +2,7 @@ import pytest
 
 from tchekam.messaging.channel import get_channel
 from tchekam.messaging.fake import FakeChannel
-from tchekam.messaging.parser import parse_wasender_payload
+from tchekam.messaging.parser import parse_payload
 
 
 def test_fake_is_default_in_tests_and_a_singleton():
@@ -10,13 +10,13 @@ def test_fake_is_default_in_tests_and_a_singleton():
     assert get_channel() is get_channel()
 
 
-def test_wasender_selected_by_setting(settings):
-    settings.MESSAGING_CHANNEL = "wasender"
-    settings.WASENDER_API_KEY = "k"
+def test_waha_selected_by_setting(settings):
+    settings.MESSAGING_CHANNEL = "waha"
+    settings.WAHA_API_KEY = "k"
 
     channel = get_channel()
 
-    assert type(channel).__name__ == "WaSenderChannel"
+    assert type(channel).__name__ == "WahaChannel"
 
 
 def test_unknown_channel_raises(settings):
@@ -39,18 +39,18 @@ def test_fake_channel_records(fake_channel, payload):
 def test_fake_channel_serves_seeded_media_and_metadata(fake_channel, payload):
     fake_channel.media["MSG-IMG-1"] = (b"img", "image/png")
     fake_channel.groups["g@g.us"] = {"subject": "Market"}
-    msg = parse_wasender_payload(payload("image_caption"))
+    msg = parse_payload(payload("image_caption"))
 
     assert fake_channel.download_media(msg) == (b"img", "image/png")
     assert fake_channel.group_metadata("g@g.us") == {"subject": "Market"}
 
 
-def test_wasender_channel_is_reused_per_settings(settings):
-    settings.MESSAGING_CHANNEL = "wasender"
-    settings.WASENDER_API_KEY = "k1"
+def test_waha_channel_is_reused_per_settings(settings):
+    settings.MESSAGING_CHANNEL = "waha"
+    settings.WAHA_API_KEY = "k1"
     first = get_channel()
 
     assert get_channel() is first
 
-    settings.WASENDER_API_KEY = "k2"
+    settings.WAHA_API_KEY = "k2"
     assert get_channel() is not first

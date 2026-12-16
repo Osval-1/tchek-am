@@ -21,16 +21,16 @@ PRODUCT = '{"is_product": true}'
 NOT_PRODUCT = '{"is_product": false}'
 
 
-def group_image(message_id="MSG-GRP-IMG-1", **key):
+def group_image(message_id="MSG-GRP-IMG-1", **fields):
     body = load("group_image_caption")
-    body["data"]["messages"]["key"]["id"] = message_id
-    body["data"]["messages"]["key"].update(key)
+    body["payload"]["id"] = message_id
+    body["payload"].update(fields)
     return body
 
 
 def group_text(message_id="MSG-GRP-1"):
     body = load("group_text")
-    body["data"]["messages"]["key"]["id"] = message_id
+    body["payload"]["id"] = message_id
     return body
 
 
@@ -86,7 +86,7 @@ def test_failed_leave_is_not_recorded_so_the_next_message_retries(
     deliver, fake_channel, monkeypatch
 ):
     def broken(jid):
-        raise ChannelError("WaSender groups: HTTP 500")
+        raise ChannelError("WAHA groups: HTTP 500")
 
     monkeypatch.setattr(fake_channel, "leave_group", broken)
     deliver(group_text())
@@ -223,7 +223,15 @@ def test_anything_but_an_image_is_ignored(
 ):
     make_partner_group(GROUP_JID)
     body = group_image()
-    body["data"]["messages"]["message"] = mutate
+    ((message_type, content),) = mutate.items()
+    body["payload"]["_data"]["Message"] = mutate
+    if message_type in ("audioMessage", "videoMessage", "stickerMessage", "documentMessage"):
+        body["payload"]["media"]["mimetype"] = content["mimetype"]
+    else:  # text and contact cards carry no file
+        del body["payload"]["media"]
+        body["payload"]["hasMedia"] = False
+        if message_type == "contactMessage":
+            body["payload"]["vCards"] = [content["vcard"]]
 
     deliver(body)
 
@@ -234,24 +242,19 @@ def test_anything_but_an_image_is_ignored(
 
 
 @pytest.mark.parametrize(
-    "key",
+    "info",
     [
-        {"cleanedParticipantPn": None},  # LID only: the poster's number is unknown
-        {"cleanedParticipantPn": "33612345678"},  # not a Cameroonian number
+        {},  # LID only: the poster's number is unknown
+        {"SenderAlt": "33612345678@s.whatsapp.net"},  # not a Cameroonian number
     ],
 )
 def test_images_without_a_usable_poster_number_are_not_downloaded(
-    deliver, fake_channel, seed, make_partner_group, object_store, key
+    deliver, fake_channel, seed, make_partner_group, object_store, info
 ):
     make_partner_group(GROUP_JID)
     seed()
     body = group_image()
-    keys = body["data"]["messages"]["key"]
-    for name, value in key.items():
-        if value is None:
-            keys.pop(name)
-        else:
-            keys[name] = value
+    body["payload"]["_data"]["Info"] = info
 
     deliver(body)
 

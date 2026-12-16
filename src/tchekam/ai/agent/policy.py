@@ -1,4 +1,3 @@
-import hashlib
 from time import monotonic
 
 from django.conf import settings
@@ -20,13 +19,10 @@ def enabled_for(user) -> bool:
         or not settings.AGENT_OPERATION_KEY
     ):
         return False
-    if not settings.AGENT_ENABLED or user.blocked or user.language not in settings.AGENT_LANGUAGES:
+    if user.blocked or user.language not in settings.AGENT_LANGUAGES:
         return False
-    control = AgentControl.objects.filter(pk=1, enabled=True).first()
-    if control is None or not control.pilot_users.filter(pk=user.pk).exists():
-        return False
-    bucket = int(hashlib.sha256(f"agent:{user.pk}".encode()).hexdigest()[:8], 16) % 100
-    return bucket < min(100, control.rollout_percentage)
+    # On unless an operator (or a budget overrun) has switched it off in AgentControl.
+    return not AgentControl.objects.filter(pk=1, enabled=False).exists()
 
 
 def authorize(ctx: RunContext, *, check_deadline: bool = True) -> AgentRun:
@@ -78,6 +74,7 @@ def consume(ctx: RunContext, counter: str):
         "model_calls": settings.AGENT_MAX_MODEL_CALLS,
         "tool_calls": settings.AGENT_MAX_TOOL_CALLS,
         "vision_calls": 2,
+        "stt_calls": 1,
     }
     if counter not in limits:
         raise AgentDenied("unknown_counter")

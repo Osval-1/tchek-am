@@ -8,7 +8,7 @@ from tchekam.ai.client import record_call
 
 from ..budget import billed_microusd, reserve, settle
 from ..policy import authorize, consume, role_policy
-from ..schemas import AgentDenied, ResponseAction
+from ..schemas import AgentDenied, action_from_content
 
 
 class EnforcementMiddleware(AgentMiddleware):
@@ -69,7 +69,7 @@ class EnforcementMiddleware(AgentMiddleware):
                 if message.additional_kwargs.get("refusal"):
                     raise AgentDenied("refusal")
                 if not message.tool_calls:
-                    ResponseAction.model_validate_json(message.content)
+                    action_from_content(message.content, list(ctx.results))
                 if ctx.model is None:
                     served = metadata.get("model_name") or metadata.get("model")
                     if served not in role_policy("chat")["models"]:

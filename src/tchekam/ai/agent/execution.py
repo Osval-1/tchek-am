@@ -10,7 +10,7 @@ from django.utils import timezone
 from tchekam.ai.models import AgentDelivery, AgentRun
 from tchekam.conversations.models import BotUser, Conversation
 from tchekam.messaging.models import InboundEvent
-from tchekam.messaging.parser import parse_wasender_payload
+from tchekam.messaging.parser import parse_payload
 
 from .context import RunContext
 from .policy import authorize, enabled_for
@@ -19,7 +19,7 @@ from .schemas import AgentDenied
 
 def owned_message(run):
     event = InboundEvent.objects.filter(pk=run.inbound_id).first()
-    msg = parse_wasender_payload(event.payload) if event else None
+    msg = parse_payload(event.payload) if event else None
     if (
         msg is None
         or msg.chat_type != "private"
@@ -101,6 +101,8 @@ def claim(run_id: int) -> RunContext | None:
             sequence=run.sequence,
             model_calls=run.model_calls,
             tool_calls=run.tool_calls,
+            vision_calls=run.vision_calls,
+            stt_calls=run.stt_calls,
         )
         context.deadline = monotonic() + settings.AGENT_DEADLINE_SECONDS
         return context
@@ -153,6 +155,12 @@ def complete(ctx, state) -> bool:
             run.generation = ctx.generation
             conv.save()
         guard_out(replies)
+        if run.sequence == 1:
+            # First contact: code adds the privacy link, so the model cannot drop or alter it.
+            from tchekam.i18n import t
+
+            terms = t("menu.terms", user.language, url=settings.TERMS_URL)
+            replies = [*replies[:-1], f"{replies[-1]}\n\n{terms}"]
         memory.persist(ctx, state.get("text", ""), state["action"])
         run.status, run.outcome, run.completed_at = (
             "complete",

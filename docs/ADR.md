@@ -537,7 +537,118 @@ Export/authentication failures disable optional tracing and cannot retry inferen
 change replies. Flush is bounded. Real-user trace export stays off pending selective
 deletion/hold support, processor review and a production hosting decision (D3/D4).
 
+## ADR-026: OpenRouter for every AI flow; retain SerpAPI
+
+**Date:** 2026-11-25. **Status:** accepted by owner instruction. Supersedes the direct
+provider choices in ADR-008/016/019 and the limited migration scope in ADR-023.
+
+Use OpenRouter for conversational planning, screenshot/report extraction, group-photo
+classification, message warning flags and transcription. All chat/image tasks use
+`deepseek/deepseek-v4.1-flash-1017`; the former separate fast model is removed globally.
+Keep the existing Whisper Large V3 transcription family, now addressed as
+`openai/whisper-large-v3` through OpenRouter. Both are configurable model ids.
+One `OPENROUTER_API_KEY` supplies all AI calls. Delete the Anthropic SDK/adapter,
+direct Groq adapter, their keys/base URLs/model selectors and refusal-fallback option.
+Keep SerpAPI and its existing adapter, quotas, key and eligibility rules unchanged.
+WhatsApp, storage, database and application secrets remain necessary.
+
+Structured calls retain strict JSON validation, refusal/truncation handling, bounded
+timeouts, content-free audit and deterministic downstream confirmation/verdicts.
+Chat/image requests enforce approved endpoints, ZDR, no data collection, no provider
+fallbacks and no hosted plugins. Reports/groups retain their existing quotas; agent
+children additionally use the persistent shared reservation and invocation limits.
+
+OpenRouter transcription supports `provider.zdr` and `provider.data_collection`, but
+ignores endpoint `only`, `order` and `ignore` preferences. The prior endpoint-list
+requirement for STT is replaced by the documented ZDR-only data-policy route, relying
+on the owner's account-ZDR confirmation. No unsupported allow-list guarantee is made.
+The adapter is implemented instead of returning the previous unconditional unavailable
+result. Agent audio is owned, bounded by parsed audio-container duration/bytes and deadline, limited
+to one durable STT attempt, and cannot be replayed after uncertain billing. A low or
+missing-quality transcript cannot silently submit a report or adopt extracted evidence.
+
+Historical ADRs and archived paid-test receipts remain evidence of earlier choices.
+No provider credentials are revoked externally and no deployment occurs here. The
+privacy/processor inventory must reflect OpenRouter and its selected serving providers
+before real-user rollout. Contract tests use mock HTTP; real STT accuracy still needs
+a separate FR/EN/PCM audio evaluation.
+
+References: [STT parameters](https://openrouter.ai/docs/guides/overview/multimodal/stt),
+[transcription API](https://openrouter.ai/docs/api/api-reference/stt/create-transcription).
+
+## ADR-027: Two web image search providers with per-provider budgets
+
+**Date:** 2026-12-01. **Status:** accepted by owner instruction. Amends ADR-009 (Vision is used
+now, alongside SerpAPI, instead of replacing it once funded) and ADR-026's "keep SerpAPI
+unchanged".
+
+**Context:** SerpAPI's free plan allows 250 searches a month (50 an hour). Cloud Vision Web
+Detection lists 1,000 free units a month (checked on third-party and Google pages in November
+2026; confirm before relying on it).
+
+**Decision:**
+- Providers are tried in `WEB_SEARCH_BACKEND` order, default `serpapi,google_vision`.
+- Each has its own budget per local month: `SERPAPI_MONTHLY_BUDGET` (250) and
+  `GOOGLE_VISION_MONTHLY_BUDGET` (1000). They replace `WEB_SEARCH_MONTHLY_BUDGET`.
+- The next provider is used when a budget is spent, or when a provider refuses for quota or
+  rate limit (HTTP 429, "run out of searches", Vision `RESOURCE_EXHAUSTED`). A refusal is
+  not remembered, so an hourly limit recovers on its own. Other failures do not fall back.
+- When every budget is spent, web search stops until the next month. Paid use only starts if
+  someone raises a budget.
+- Vision receives the image bytes, not our signed URL.
+- The per-user daily cap, the 30-day cache and the eligibility rules do not change.
+
+**Deferred until the caps are actually hit:** sharing one search between simultaneous
+requests, reuse across near-identical images, longer caching of found matches, a budget share
+reserved for reports, and skipping the search for already flagged images.
+
+**Consequences:** About 1,250 free searches a month. Google is now a direct processor of
+submitted photos and must be listed in the privacy notice before real-user rollout. The two
+providers can return different matches. Our months follow Africa/Douala and may not line up
+with the providers' billing cycles, so a budget set at the exact free limit can be slightly
+exceeded around a month boundary.
+
+**[DECIDE]** Whether to allow paid Vision use beyond the free units, and the hard cap.
+
 ## Still open
 - **Company registration / legal entity:** on hold (see ADR-011).
 - **To confirm with the lawyer:** Law 2024/017 (cross-border transfer, group-listening data, sensitive ID data in Phase 2), defamation exposure of the band wording, and whether Cameroon's 2010 cybersecurity law can back the false-report warning.
-- **To verify:** each operator's number-recycling rules (input to ADR-007), and current SerpAPI pricing and limits.
+- **To verify:** each operator's number-recycling rules (input to ADR-007), and current SerpAPI and Cloud Vision pricing, limits and terms.
+
+---
+
+## ADR-028: WAHA (GOWS) replaces WaSender
+
+**Date:** 10 Dec 2026. **Status:** accepted for local testing; replaces the WaSender parts of earlier ADRs.
+
+**Decision:** The WhatsApp transport is a self-hosted WAHA container with the GOWS engine, behind the same `MessagingChannel` interface. WaSender code, settings and the two-number failover (`switch_channel`) are removed.
+
+**Why:** No subscription, and the whole loop runs on a laptop without a public tunnel.
+
+**Consequences:** WAHA is unofficial, so the ban risk and the outbound safeguards stay. There is no backup-number failover any more. [DECIDE] Where WAHA runs in production: `render.yaml` only declares the variables, it does not run WAHA.
+
+
+---
+
+## ADR-029: The agent writes its own conversational replies; verdicts stay reviewed copy
+
+**Date:** 12 Dec 2026. **Status:** accepted for local testing; supersedes the "no model-authored user-facing text" rule in the agent design.
+
+**Decision:** The agent can answer in its own words, in the language the user writes in (reasoning enabled on the chat model). A final answer is either a plain `reply`, or reviewed tool `results` with an optional short lead-in. Verdicts, report consent, appeals and every other legal or safety wording still reach the user only as reviewed catalog text, through tool result handles. A deterministic guard (`ai/agent/textguard.py`) rejects model text that reads like a verdict, labels a person ("scammer", "arnaqueur"), contains a link, a phone or account number, a numbered menu, or a "reply 1" instruction. A rejected reply falls back to reviewed copy. The first message sets the language (`conversations/language.py`) instead of a numbered picker; the bot asks, in words, only when the writing is unclear. Report, consent and image prompts accept short natural phrases next to the old keywords.
+
+**Why:** A bot that answers with menus and digits does not feel like an assistant, and people in a hurry or in distress will not use it. The legal risk sits in verdicts and labels, not in greetings and clarifying questions, so the guard and the tool boundary protect exactly those.
+
+**Consequences:** The guard is a backstop, not proof: a model could still say something misleading in a way no pattern catches, for instance an opinion about a number it never looked up. Model-written text needs the held-out FR/EN/PCM evaluation (docs/features/tchek-am-agent) before real-user rollout, including checks against R1-R8, and the Pidgin copy still needs native review. Reasoning raises cost per turn: output tokens are capped at 4096 and the daily and monthly budgets still apply. Report corrections are read from plain sentences by deterministic rules (`reports/edit_intent.py`), not by a model, so wording the rules do not know gets a friendly "tell me what to change, for example..." reply; the old "3 25000" form still works but is no longer shown.
+
+---
+
+## ADR-030: The assistant takes first contact and replaces the scripted shortcuts
+
+**Date:** 16 Dec 2026. **Status:** accepted for local testing.
+
+**Decision:** When the assistant is available to a user, it writes the first reply (no separate welcome), and code appends the privacy and terms link to it. Digits, report and help keywords, `menu` and `lang` sent outside a flow go to the assistant. Check verdicts, the bare-number and contact-card checks, report consent, appeals, the STOP commands, the language question for unclear first messages and active flows stay in code. The scripted menu and prompts remain as the backup when the assistant is switched off.
+
+**Why:** Two greetings and digit shortcuts made the bot feel scripted.
+
+**Consequences:** Each of these messages is now a paid model call with model latency. The backup applies only when the assistant is switched off: if a model call fails or a budget is exhausted, the user gets the unavailable text, and saying "report" or "menu" goes to the assistant again. A first message reaches the AI provider before the user has seen the privacy link (include this in the lawyer review).
+

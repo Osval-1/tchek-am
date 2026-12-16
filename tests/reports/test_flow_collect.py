@@ -14,6 +14,7 @@ from tchekam.reports import flow, tasks
 from tchekam.reports.models import Evidence, Report, ReportSubject
 from tchekam.speech.base import Transcript
 
+from ..waha_payloads import message
 from .conftest import extraction_json, png
 
 pytestmark = pytest.mark.django_db
@@ -92,7 +93,7 @@ def test_happy_path_collects_extracts_and_reaches_confirm(bot, fake_llm, fake_sp
     assert payee.account_name.provider == "momo"
 
     call = fake_llm.calls[0]
-    assert sum(1 for b in call["user_content"] if b["type"] == "image") == 2
+    assert sum(1 for b in call["user_content"] if b["type"] == "image_url") == 2
     prompt = call["user_content"][-1]["text"]
     assert TRANSCRIPT in prompt and STORY in prompt
 
@@ -300,8 +301,8 @@ def test_ingest_ignores_a_message_from_someone_else(bot):
     report = _start(bot)
     bot.image()
     event = InboundEvent.objects.get(message_id=bot.last_id)
-    event.payload["data"]["messages"]["key"]["cleanedSenderPn"] = "237699999999"
-    event.payload["data"]["messages"]["key"]["id"] = "OTHER-1"
+    event.payload["payload"]["from"] = "237699999999@c.us"
+    event.payload["payload"]["id"] = "OTHER-1"
     InboundEvent.objects.create(message_id="OTHER-1", event="x", payload=event.payload)
 
     tasks.ingest_media(report_id=report.pk, message_id="OTHER-1", kind="image")
@@ -404,7 +405,7 @@ def test_resending_after_a_drop_then_done_reaches_extraction(bot, fake_llm):
 
     assert texts[0] == t("report.analysing", EN)
     assert report.evidence.count() == 1
-    assert sum(1 for b in fake_llm.calls[0]["user_content"] if b["type"] == "image") == 1
+    assert sum(1 for b in fake_llm.calls[0]["user_content"] if b["type"] == "image_url") == 1
     assert bot.conversation.flow == "report_confirm"
 
 
@@ -518,21 +519,8 @@ def test_no_ack_while_extracting(bot):
     bot.channel.sent.clear()
     InboundEvent.objects.create(
         message_id="RPT-LATE",
-        event="messages.received",
-        payload={
-            "event": "messages.received",
-            "data": {
-                "messages": {
-                    "key": {
-                        "id": "RPT-LATE",
-                        "fromMe": False,
-                        "remoteJid": f"{bot.user.wa_phone[1:]}@s.whatsapp.net",
-                        "cleanedSenderPn": bot.user.wa_phone[1:],
-                    },
-                    "message": {"imageMessage": {"mimetype": "image/png", "url": "https://x"}},
-                }
-            },
-        },
+        event="message",
+        payload=message("RPT-LATE", f"{bot.user.wa_phone[1:]}@c.us", media="image/png"),
     )
     bot.channel.media["RPT-LATE"] = (png(), "image/png")
 

@@ -58,34 +58,6 @@ class InboundEvent(models.Model):
             event.scrub_group_payload()
 
 
-class ChannelState(models.Model):
-    """Which WaSender session is live. One row (pk=1), written by `switch_channel`."""
-
-    class Session(models.TextChoices):
-        PRIMARY = "primary"
-        BACKUP = "backup"
-
-    active_session = models.CharField(
-        max_length=10, choices=Session.choices, default=Session.PRIMARY
-    )
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def __str__(self) -> str:
-        return f"active session: {self.active_session}"
-
-    @classmethod
-    def current(cls) -> str:
-        """The switched value if an operator ever switched, else the setting."""
-        from django.conf import settings
-
-        row = cls.objects.filter(pk=1).first()
-        return row.active_session if row else settings.WASENDER_ACTIVE_SESSION
-
-    @classmethod
-    def switch(cls, session: str) -> None:
-        cls.objects.update_or_create(pk=1, defaults={"active_session": session})
-
-
 class SendBucket(models.Model):
     """The global token bucket (one row, pk=1). Only touched under the limiter's advisory lock."""
 

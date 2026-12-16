@@ -11,6 +11,8 @@ from tchekam.conversations.models import BotUser, Conversation
 from tchekam.messaging.models import InboundEvent
 from tchekam.messaging.tasks import process_inbound
 
+from ..waha_payloads import message
+
 SENDER = "237670000055"
 _ids = count(1)
 
@@ -48,45 +50,33 @@ class Bot:
         self.user = user
         self.last_id = ""
 
-    def _deliver(self, message: dict, body: str | None = None, mid: str | None = None):
+    def _deliver(self, text: str = "", media: str | None = None, mid: str | None = None):
         self.last_id = mid or f"RPT-{next(_ids)}"
-        envelope = {
-            "key": {
-                "id": self.last_id,
-                "fromMe": False,
-                "remoteJid": f"{SENDER}@s.whatsapp.net",
-                "cleanedSenderPn": SENDER,
-            },
-            "message": message,
-            "messageTimestamp": 1633456789,
-        }
-        if body is not None:
-            envelope["messageBody"] = body
-        payload = {"event": "messages.received", "timestamp": 1, "data": {"messages": envelope}}
+        payload = message(self.last_id, f"{SENDER}@c.us", text, media=media)
         event = InboundEvent.objects.create(
-            message_id=self.last_id, event=payload["event"], payload=payload
+            message_id=self.last_id, event="message", payload=payload
         )
         self.channel.sent.clear()
         process_inbound(event_id=event.pk)
         return [m.get("text") or m.get("caption") or "" for m in self.channel.sent]
 
     def text(self, text: str) -> list[str]:
-        return self._deliver({"conversation": text}, body=text)
+        return self._deliver(text)
 
     def image(self, data: bytes | None = None, mimetype: str = "image/png", seed=True):
         mid = f"RPT-{next(_ids)}"
         if seed:
             self.channel.media[mid] = (data or png(), mimetype)
-        return self._deliver({"imageMessage": {"mimetype": mimetype, "url": "https://x"}}, mid=mid)
+        return self._deliver(media=mimetype, mid=mid)
 
     def audio(self, data: bytes = b"OggS-voice", mimetype: str = "audio/ogg", seed=True):
         mid = f"RPT-{next(_ids)}"
         if seed:
             self.channel.media[mid] = (data, mimetype)
-        return self._deliver({"audioMessage": {"mimetype": mimetype, "url": "https://x"}}, mid=mid)
+        return self._deliver(media=mimetype, mid=mid)
 
     def video(self) -> list[str]:
-        return self._deliver({"videoMessage": {"mimetype": "video/mp4", "url": "https://x"}})
+        return self._deliver(media="video/mp4")
 
     @property
     def conversation(self) -> Conversation:

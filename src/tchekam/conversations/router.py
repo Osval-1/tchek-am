@@ -18,6 +18,7 @@ from tchekam.i18n import t
 from tchekam.identifiers.phone import find_numbers, normalize_cm_number
 from tchekam.messaging.channel import InboundMessage
 
+from .language import detect_language, explicit_language
 from .models import BotUser, Conversation
 
 MAX_NUMBERS = 10  # the check handler decides how many it actually checks
@@ -27,10 +28,31 @@ MAX_NUMBERS = 10  # the check handler decides how many it actually checks
 VERB_MAX_WORDS = 8
 NOUN_MAX_WORDS = 4
 PROMPT_TTL = timedelta(minutes=30)
-LANGUAGES = {"1": BotUser.Language.FR, "2": BotUser.Language.EN, "3": BotUser.Language.PCM}
+LANGUAGES = {
+    "1": BotUser.Language.FR,
+    "2": BotUser.Language.EN,
+    "3": BotUser.Language.PCM,
+    "fr": BotUser.Language.FR,
+    "en": BotUser.Language.EN,
+    "pcm": BotUser.Language.PCM,
+}
 REPORT_VERBS = {"report", "signaler", "signalement"}
 REPORT_NOUNS = {"arnaque", "scam"}
 HELP_WORDS = {"help", "aide"}
+# Answers to "product photo or scam evidence?" given in words.
+IMAGE_REPORT_WORDS = {
+    "proof",
+    "preuve",
+    "evidence",
+    "scam",
+    "arnaque",
+    "report",
+    "signaler",
+    "signalement",
+    "escroquerie",
+    "reporter",
+}
+IMAGE_CHECK_WORDS = {"product", "produit", "item", "article", "check", "verifier", "verifie"}
 APPEAL_WORDS = {"appeal", "contester", "contest"}
 GLOBAL_COMMANDS = {
     "menu": "menu",
@@ -50,6 +72,8 @@ GLOBAL_COMMANDS = {
 # blocking someone must never keep their group photos collected or their voice notes used for
 # training. The handlers answer without needing a language.
 DATA_PROTECTION_COMMANDS = {"group_opt_out", "training_opt_out"}
+# Scripted shortcuts that the assistant replaces when it is available (ADR-029).
+BACKUP_COMMANDS = {"menu", "lang"}
 # Menu digit -> prompt flow that waits for the input, then dispatches the intent.
 MENU_PROMPTS = {
     "1": ("await_number", "prompt.send_number"),
@@ -121,7 +145,7 @@ def start_flow(
     """Enter a flow. With a ttl the router drops the flow once it has gone stale."""
     from tchekam.ai.agent.execution import invalidate
 
-    if settings.AGENT_ENABLED and conv.pk:
+    if conv.pk:
         invalidate(conv)
     else:
         conv.agent_generation += 1
@@ -168,7 +192,9 @@ def _start_language_picker(ctx: Context) -> list[Reply]:
 
 
 def _language_pick(ctx: Context) -> list[Reply]:
-    choice = LANGUAGES.get(normalize(ctx.msg.text)) if ctx.msg.kind == "text" else None
+    text = ctx.msg.text if ctx.msg.kind == "text" else None
+    # Someone may answer with a word, a sentence ("English please") or the old 1/2/3.
+    choice = LANGUAGES.get(normalize(text)) or explicit_language(text) or detect_language(text)
     if choice is None:
         return say(ctx, "lang.picker")
     ctx.user.language = choice
@@ -188,6 +214,16 @@ def _image_choice(ctx: Context) -> list[Reply]:
         return _ask_image_choice(ctx)
     choice = normalize(ctx.msg.text) if ctx.msg.kind == "text" else ""
     intent = {"1": "check_photo", "2": "report"}.get(choice)
+    if intent is None and choice:
+        # Answered in words ("a product", "preuve", "e be proof"): the nearest short phrase wins.
+        words = set(choice.split())
+        if len(words) <= 8:
+            wants_report = words & IMAGE_REPORT_WORDS
+            wants_check = words & IMAGE_CHECK_WORDS
+            if wants_report and not wants_check:
+                intent = "report"
+            elif wants_check and not wants_report:
+                intent = "check_photo"
     if intent is None:
         return say(ctx, "image.choice")
     return dispatch(
@@ -221,21 +257,15 @@ def _route_idle(ctx: Context) -> list[Reply]:
     msg = ctx.msg
     from tchekam.ai.agent.execution import queue_turn
 
-    # Preserve explicit commands/choices and cheap bare-number/contact checks. Natural text
-    # containing a number must reach the agent before the legacy embedded-number branch.
+    # The assistant takes everything but cheap bare-number/contact checks. Natural text
+    # containing a number must reach it before the legacy embedded-number branch. What follows
+    # the queue_turn call is the scripted backup for when it is not available.
     norm = normalize(msg.text)
-    explicit = (
-        norm.isdigit()
-        and len(norm) <= 2
-        or norm in (REPORT_VERBS | HELP_WORDS | APPEAL_WORDS | REPORT_NOUNS)
-    )
     eligible = msg.kind in ("image", "audio") or (
-        msg.kind == "text"
-        and bool(norm)
-        and not explicit
-        and normalize_cm_number((msg.text or "").strip()) is None
+        msg.kind == "text" and bool(norm) and normalize_cm_number((msg.text or "").strip()) is None
     )
     if eligible and queue_turn(ctx):
+        ctx.extra["agent_queued"] = True
         return ctx.extra.pop("agent_reply", [])
     if msg.kind == "image":
         return _ask_image_choice(ctx)
@@ -277,32 +307,71 @@ def _route_idle(ctx: Context) -> list[Reply]:
     return dispatch(ctx, "check_message")
 
 
+def _onboard(ctx: Context) -> tuple[list[Reply], bool]:
+    """Language for someone who has none yet: (replies, handled).
+
+    Their own words usually say it ("Bonjour", "can you check..."), so the first message is
+    answered straight away, with a short welcome and the terms link in front. Only when the
+    wording is unclear do we ask, in plain words, which language they prefer.
+    """
+    conv = ctx.conversation
+    if conv.flow == "language_pick":
+        return _language_pick(ctx), True
+    detected = detect_language(ctx.msg.text) if ctx.msg.kind in ("text", "image") else None
+    if detected is None:
+        return _start_language_picker(ctx), True
+    ctx.user.language = detected
+    ctx.user.save(update_fields=["language"])
+    from tchekam.ai.agent.policy import enabled_for
+
+    if not enabled_for(ctx.user):  # no assistant to answer them: show the plain start screen
+        return _show_menu(ctx, first=True), True
+    # Dropped if the assistant takes this message: its reply then carries the privacy link.
+    welcome = "\n\n".join(
+        [t("menu.welcome", ctx.lang), t("menu.terms", ctx.lang, url=settings.TERMS_URL)]
+    )
+    return [Reply(welcome)], False
+
+
 def _route(ctx: Context) -> list[Reply]:
     conv = ctx.conversation
-    command = _command(ctx.msg)
+    command = _command(ctx)
+    welcome: list[Reply] = []
     if ctx.user.language is None and command not in DATA_PROTECTION_COMMANDS:
         # Onboarding comes before everything else: no language, no copy.
-        return _language_pick(ctx) if conv.flow == "language_pick" else _start_language_picker(ctx)
+        welcome, handled = _onboard(ctx)
+        if handled:
+            return welcome
+    command = _command(ctx)
 
     if command == "menu":
-        return _show_menu(ctx)
+        return welcome + _show_menu(ctx)
     if command == "lang":
         return _start_language_picker(ctx)
     if command:
-        return dispatch(ctx, command)
+        return welcome + dispatch(ctx, command)
 
     if conv.expires_at and conv.expires_at <= timezone.now():
         conv.reset()  # a stale prompt must not swallow a fresh message
     if conv.flow != Conversation.IDLE:
         handler = FLOWS.get(conv.flow)
         if handler is not None:
-            return handler(ctx)
+            return welcome + handler(ctx)
         conv.reset()  # flow from an older deploy that no longer exists
-    return _route_idle(ctx)
+    replies = _route_idle(ctx)
+    return replies if ctx.extra.get("agent_queued") else welcome + replies
 
 
-def _command(msg: InboundMessage) -> str | None:
-    return GLOBAL_COMMANDS.get(normalize(msg.text)) if msg.kind == "text" else None
+def _command(ctx: Context) -> str | None:
+    msg = ctx.msg
+    command = GLOBAL_COMMANDS.get(normalize(msg.text)) if msg.kind == "text" else None
+    # Inside a flow these stay, so there is always a way out of it.
+    if command in BACKUP_COMMANDS and ctx.conversation.flow == Conversation.IDLE:
+        from tchekam.ai.agent.policy import enabled_for
+
+        if enabled_for(ctx.user):
+            return None
+    return command
 
 
 def route(ctx: Context) -> list[Reply]:
@@ -313,14 +382,16 @@ def route(ctx: Context) -> list[Reply]:
     """
     before = (ctx.conversation.flow, ctx.conversation.step, ctx.user.language)
     if ctx.user.blocked:
-        command = _command(ctx.msg)
+        command = _command(ctx)
         if command not in DATA_PROTECTION_COMMANDS:
             return []
         replies = dispatch(ctx, command)
     else:
         replies = _route(ctx)
     after = (ctx.conversation.flow, ctx.conversation.step, ctx.user.language)
-    if before != after or _command(ctx.msg) is not None:
+    if before[2] is None:  # a first language is not a change: onboarding may have queued a run
+        after = (*after[:2], None)
+    if before != after or _command(ctx) is not None:
         from tchekam.ai.agent.execution import invalidate
 
         invalidate(ctx.conversation)

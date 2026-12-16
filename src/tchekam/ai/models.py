@@ -43,12 +43,10 @@ class AgentRecord(models.Model):
 
 
 class AgentControl(AgentRecord):
-    """Runtime kill switch and explicit pilot cohort; no deployment needed to cancel."""
+    """Runtime kill switch; no deployment needed to cancel."""
 
-    enabled = models.BooleanField(default=False)
+    enabled = models.BooleanField(default=True)
     vision_enabled = models.BooleanField(default=False)
-    rollout_percentage = models.PositiveSmallIntegerField(default=0)
-    pilot_users = models.ManyToManyField("conversations.BotUser", blank=True)
 
 
 class AgentRun(AgentRecord):
@@ -63,6 +61,7 @@ class AgentRun(AgentRecord):
     model_calls = models.PositiveSmallIntegerField(default=0)
     tool_calls = models.PositiveSmallIntegerField(default=0)
     vision_calls = models.PositiveSmallIntegerField(default=0)
+    stt_calls = models.PositiveSmallIntegerField(default=0)
     lease_until = models.DateTimeField(null=True)
     outcome = models.CharField(max_length=40, blank=True)
     legal_hold = models.BooleanField(default=False)

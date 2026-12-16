@@ -1,0 +1,16 @@
+{
+  "event": "message",
+  "session": "default",
+  "payload": {
+    "id": "MSG-OUT-1",
+    "from": "237670000001@c.us",
+    "fromMe": true,
+    "timestamp": 1633456789,
+    "body": "Tchek-Am received",
+    "hasMedia": false,
+    "_data": {
+      "Info": {},
+      "Message": {}
+    }
+  }
+}

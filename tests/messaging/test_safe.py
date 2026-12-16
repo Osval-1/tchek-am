@@ -136,10 +136,10 @@ def test_images_have_no_typing_and_other_calls_pass_through(user, fake_channel):
 
 
 def test_download_media_passes_through(user, fake_channel, payload):
-    from tchekam.messaging.parser import parse_wasender_payload
+    from tchekam.messaging.parser import parse_payload
 
     fake_channel.media["MSG-IMG-1"] = (b"img", "image/png")
-    msg = parse_wasender_payload(payload("image_caption"))
+    msg = parse_payload(payload("image_caption"))
 
     assert get_channel().download_media(msg) == (b"img", "image/png")
 

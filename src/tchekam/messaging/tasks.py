@@ -18,7 +18,7 @@ from tchekam.core.tasks import enqueue, register
 from . import hooks, outbox
 from .channel import InboundMessage, RateLimited
 from .models import InboundEvent
-from .parser import parse_wasender_payload
+from .parser import parse_payload
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +48,7 @@ def _handle(msg: InboundMessage) -> None:
 
 
 def _requeue(event: InboundEvent, *, delay: int, deferrals: int) -> None:
-    msg = parse_wasender_payload(event.payload)
+    msg = parse_payload(event.payload)
     # Same lock as the webhook's enqueue, so a retry stays ordered with the sender's other work.
     key = (msg.sender_phone or msg.sender_jid or msg.group_jid or "") if msg else ""
     enqueue(
@@ -74,7 +74,7 @@ def process_inbound(event_id: int, deferrals: int = 0) -> None:
         return  # processed already, or another worker holds it
     event = InboundEvent.objects.get(pk=event_id)
 
-    msg = parse_wasender_payload(event.payload)
+    msg = parse_payload(event.payload)
     if msg is None:
         event.status = InboundEvent.Status.IGNORED
         event.save(update_fields=["status"])

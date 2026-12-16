@@ -16,8 +16,6 @@ services:
         fromDatabase:
           name: tchekam-db
           property: connectionString
-      - key: AGENT_ENABLED
-        value: "false"
       - key: AGENT_VISION_ENABLED
         value: "false"
       - key: AGENT_TRACE_SYNTHETIC
@@ -44,23 +42,19 @@ services:
         sync: false
       - key: S3_SECRET_KEY
         sync: false
-      - key: WASENDER_API_KEY
+      - key: WAHA_BASE_URL
         sync: false
-      - key: WASENDER_WEBHOOK_SECRET
+      - key: WAHA_API_KEY
         sync: false
-      - key: WASENDER_BACKUP_API_KEY
-        sync: false
-      - key: WASENDER_BACKUP_WEBHOOK_SECRET
+      - key: WAHA_WEBHOOK_HMAC_SECRET
         sync: false
       - key: TERMS_URL
         sync: false
       - key: REPORTER_KEY_SECRET
         sync: false
-      - key: ANTHROPIC_API_KEY
-        sync: false
-      - key: GROQ_API_KEY
-        sync: false
       - key: SERPAPI_API_KEY
+        sync: false
+      - key: GOOGLE_VISION_API_KEY
         sync: false
       - key: SENTRY_DSN
         sync: false

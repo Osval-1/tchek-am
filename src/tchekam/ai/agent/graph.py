@@ -14,7 +14,7 @@ from .middleware import EnforcementMiddleware
 from .models import chat_model, close_resources
 from .policy import authorize
 from .render import guard_out, render
-from .schemas import AgentDenied, ResponseAction
+from .schemas import AgentDenied, ResponseAction, action_from_content
 from .state import AgentState
 from .tools import definitions, execute
 from .tracing import MetadataTracer, timed_node
@@ -22,11 +22,21 @@ from .tracing import MetadataTracer, timed_node
 PROMPT = (Path(__file__).parents[1] / "prompts" / "agent" / "v1.md").read_text(encoding="utf-8")
 
 
+FIRST_CONTACT = (
+    "\nThis is the user's first message. Open by welcoming them to Tchek-Am and say briefly what "
+    "you can help with, then answer what they asked. The system adds the privacy link."
+)
+
+
 def build_inner(ctx):
     return create_agent(
         ctx.model if ctx.model is not None else chat_model(ctx),
         tools=definitions(ctx),
-        system_prompt=PROMPT + f"\nServer-selected language: {ctx.lang}.",
+        system_prompt=PROMPT
+        + f"\nServer-selected language: {ctx.lang}. Reviewed tool results are shown in it. "
+        "Write your own messages in the language the user is writing in; if they clearly want "
+        "the reviewed results in another language, call set_language."
+        + (FIRST_CONTACT if ctx.sequence == 1 else ""),
         middleware=[EnforcementMiddleware(ctx)],
     )
 
@@ -91,7 +101,7 @@ def build_graph(ctx: RunContext, *, services=None):
         run = auth(ctx)
         msg = get_message(run)
         if msg.kind == "audio":
-            # No STT endpoint has passed the separate A0 privacy gate yet.
+            # Audio is transcribed under the same run authority and spending ledger.
             return {"kind": "audio"}
         if msg.kind not in ("text", "image"):
             raise AgentDenied("unsupported")
@@ -144,7 +154,7 @@ def build_graph(ctx: RunContext, *, services=None):
                     handles=[handle],
                 )
             }
-        ctx.proposed_action = ResponseAction.model_validate_json(result["messages"][-1].content)
+        ctx.proposed_action = action_from_content(result["messages"][-1].content, list(ctx.results))
         return {"action": ctx.proposed_action}
 
     def validate(state):

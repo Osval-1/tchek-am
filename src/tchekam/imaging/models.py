@@ -102,7 +102,7 @@ class WebSearchResult(models.Model):
 
 
 class WebSearchUsage(models.Model):
-    """One billable provider call. Counted for the per-user daily cap and the monthly budget."""
+    """One billable provider call, counted for the per-user daily and provider monthly caps."""
 
     class Purpose(models.TextChoices):
         SUBMISSION = "submission"
@@ -113,6 +113,7 @@ class WebSearchUsage(models.Model):
         "conversations.BotUser", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     purpose = models.CharField(max_length=12, choices=Purpose.choices)
+    provider = models.CharField(max_length=20)  # a WEB_SEARCH_BACKEND entry
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:

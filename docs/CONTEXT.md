@@ -21,9 +21,9 @@ Use these terms consistently in code, copy and docs. Decisions behind them: [ADR
 | **Partner group** | A WhatsApp selling group whose admin has consented to group listening. |
 | **Group listening** | The bot silently collecting product-photo sightings in partner groups. No message text is stored. |
 | **Group opt-out** | A number that sent STOP GROUP. All its group sightings are deleted, and its later group images are discarded before download. It works even before onboarding and for blocked users (ADR-019). |
-| **Web match** | A reverse-image-search hit on the open web (SerpAPI now, Google Vision later), sent as a follow-up message. |
+| **Web match** | A reverse-image-search hit on the open web (SerpAPI first, then Google Cloud Vision), sent as a follow-up message. |
 | **Moderator** | The human who approves or rejects reports and appeals. During the pilot this is the founder alone. |
-| **Channel** | The WhatsApp transport behind `MessagingChannel`: WaSender now, Meta Cloud API later. |
+| **Channel** | The WhatsApp transport behind `MessagingChannel`: self-hosted WAHA now (ADR-028), Meta Cloud API later. |
 | **Legal hold** | A flag that suspends retention deletion at the request of the police or a court. Set on a report, a piece of evidence, a number or a user; a held user cannot be deleted. |
 | **Retention run** | The nightly job (02:00 Douala) that applies the retention schedule (ADR-013, ADR-022) and writes one audit entry with counts. |
 | **Minimised report** | A report retention has stripped of evidence and personal fields: rejected after 90 days (minimal record kept until 24 months), approved after 36 months (anonymised: no reporter link). |

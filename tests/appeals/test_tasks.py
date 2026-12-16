@@ -27,7 +27,7 @@ def test_ingest_ignores_unknown_messages_silently(bot, fake_channel):
     tasks.ingest_media(appeal.pk, "never-received", "image")
     assert not AppealEvidence.objects.exists()
     assert [m["text"] for m in fake_channel.sent] == [
-        "I could not get that file. Send it again, or send DONE to continue without it."
+        "I could not get that file. Send it again, or tell me you're done to continue without it."
     ]
 
 

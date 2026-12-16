@@ -1,3 +1,4 @@
+import hashlib
 import hmac
 import json
 import logging
@@ -12,21 +13,19 @@ from tchekam.core import tasks
 
 from . import outbox
 from .models import InboundEvent
-from .parser import parse_wasender_payload, storable_payload
+from .parser import parse_payload, storable_payload
 
 logger = logging.getLogger(__name__)
 
 
 def _signature_ok(request: HttpRequest) -> bool:
-    # WaSender sends the configured secret verbatim (not an HMAC). Fail closed if unset.
-    # Either session's secret is accepted: after a failover, late events from the old one count.
-    given = request.headers.get("X-Webhook-Signature", "")
-    if not given:
+    # WAHA signs the raw body with HMAC-SHA512. Fail closed if no secret is configured.
+    secret = settings.WAHA_WEBHOOK_HMAC_SECRET
+    given = request.headers.get("X-Webhook-Hmac", "")
+    if not secret or not given:
         return False
-    secrets = [settings.WASENDER_WEBHOOK_SECRET, settings.WASENDER_BACKUP_WEBHOOK_SECRET]
-    # No short circuit: every configured secret is compared.
-    matches = [hmac.compare_digest(given.encode(), s.encode()) for s in secrets if s]
-    return any(matches)
+    expected = hmac.new(secret.encode(), request.body, hashlib.sha512).hexdigest()
+    return hmac.compare_digest(given.encode(), expected.encode())
 
 
 @csrf_exempt
@@ -40,8 +39,18 @@ def whatsapp_webhook(request: HttpRequest) -> JsonResponse:
     except (ValueError, UnicodeDecodeError):
         return JsonResponse({"ok": False}, status=400)
 
-    msg = parse_wasender_payload(payload)
+    msg = parse_payload(payload)
     if msg is None:
+        # Shape only, never content: lets us see why a live message was not acted on.
+        body = payload.get("payload") if isinstance(payload, dict) else None
+        body = body if isinstance(body, dict) else {}
+        logger.warning(
+            "webhook: ignored event=%s from_me=%s chat_suffix=%s has_id=%s",
+            payload.get("event") if isinstance(payload, dict) else None,
+            body.get("fromMe"),
+            str(body.get("from") or "").rpartition("@")[2] or None,
+            bool(body.get("id")),
+        )
         return JsonResponse({"ok": True})
     try:
         # Savepoint so a rejected row does not poison an enclosing transaction.

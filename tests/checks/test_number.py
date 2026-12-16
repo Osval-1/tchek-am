@@ -16,6 +16,8 @@ from tchekam.reports.models import Report, ReportSubject
 from tchekam.reputation import appeals_hook
 from tchekam.reputation.facts import AppealState
 
+from ..waha_payloads import message
+
 pytestmark = pytest.mark.django_db
 
 SENDER = "237670000099"
@@ -38,26 +40,8 @@ def asker(fake_channel):
         fake_channel.reset()
         cache.clear()  # reports are seeded through the ORM, which does not invalidate bands
         n = next(_ids)
-        payload = {
-            "event": "messages.received",
-            "timestamp": 1633456789,
-            "data": {
-                "messages": {
-                    "key": {
-                        "id": f"CHK-{n}",
-                        "fromMe": False,
-                        "remoteJid": "123456789012345@lid",
-                        "cleanedSenderPn": phone,
-                    },
-                    "messageBody": text,
-                    "message": {"conversation": text},
-                    "messageTimestamp": 1633456789,
-                }
-            },
-        }
-        event = InboundEvent.objects.create(
-            message_id=f"CHK-{n}", event=payload["event"], payload=payload
-        )
+        payload = message(f"CHK-{n}", "123456789012345@lid", text, phone=phone)
+        event = InboundEvent.objects.create(message_id=f"CHK-{n}", event="message", payload=payload)
         process_inbound(event_id=event.pk)
         return [m["text"] for m in fake_channel.sent if m["type"] == "text"]
 
@@ -117,7 +101,8 @@ def test_green_en_and_fr(asker):
 
 def test_green_footer_tips_and_no_names(asker):
     out = one(asker(TARGET_TEXT))
-    assert "reply 4" in out and "APPEAL" in out
+    assert "just tell me" in out and "contest it" in out
+    assert "reply 4" not in out
     assert "cash on delivery" in out and "MoMo/OM" in out
     assert "Names seen" not in out
 

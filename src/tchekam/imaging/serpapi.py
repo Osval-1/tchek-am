@@ -11,7 +11,7 @@ from typing import Any
 import httpx
 from django.conf import settings
 
-from .web import WebMatch, WebSearchError, classify
+from .web import WebMatch, WebSearchError, WebSearchQuotaError, classify
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +22,7 @@ MAX_TITLE = 200
 MAX_URL = 500
 # SerpAPI answers 200 with this error when Lens simply found nothing: not a failure.
 _NO_RESULTS = "hasn't returned any results"
+_OUT_OF_SEARCHES = "run out of searches"
 
 
 def parse_visual_matches(payload: Any) -> list[WebMatch]:
@@ -32,6 +33,8 @@ def parse_visual_matches(payload: Any) -> list[WebMatch]:
     if error:
         if isinstance(error, str) and _NO_RESULTS in error:
             return []
+        if isinstance(error, str) and _OUT_OF_SEARCHES in error:
+            raise WebSearchQuotaError("SerpAPI quota exhausted")
         # The error text can echo the key or URL: report only that there was one.
         raise WebSearchError("SerpAPI reported an error")
     rows = payload.get("visual_matches")
@@ -70,6 +73,9 @@ class SerpApiLensProvider:
                     ENDPOINT,
                     params={"engine": "google_lens", "url": image_url, "api_key": self._api_key},
                 )
+                # 429 covers both the hourly throughput limit and an exhausted plan.
+                if response.status_code == 429:
+                    raise WebSearchQuotaError("HTTPStatusError:429")
                 response.raise_for_status()
                 return parse_visual_matches(response.json())
         except WebSearchError:

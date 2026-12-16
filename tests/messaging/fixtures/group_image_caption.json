@@ -1,36 +1,34 @@
 {
-  "event": "messages-group.received",
-  "timestamp": 1633456795,
-  "data": {
-    "messages": {
-      "key": {
-        "id": "MSG-GRP-IMG-1",
-        "fromMe": false,
-        "remoteJid": "120363000000000001@g.us",
-        "participant": "987654321098765@lid",
-        "cleanedParticipantPn": "237670000003"
+  "event": "message",
+  "session": "default",
+  "payload": {
+    "id": "MSG-GRP-IMG-1",
+    "from": "120363000000000001@g.us",
+    "fromMe": false,
+    "timestamp": 1633456795,
+    "body": "iPhone 13 neuf 150000 frs SECRET-CAPTION",
+    "hasMedia": true,
+    "_data": {
+      "Info": {
+        "SenderAlt": "237670000003@s.whatsapp.net",
+        "PushName": "Seller Display Name"
       },
-      "pushName": "Seller Display Name",
-      "messageBody": "iPhone 13 neuf 150000 frs SECRET-CAPTION",
-      "message": {
+      "Message": {
         "imageMessage": {
-          "url": "https://mmg.whatsapp.net/o1/v/t62/abc",
-          "mimetype": "image/jpeg",
           "caption": "iPhone 13 neuf 150000 frs SECRET-CAPTION",
-          "fileSha256": "c2hhMjU2",
-          "fileLength": "12345",
-          "mediaKey": "bWVkaWFLZXk=",
-          "fileEncSha256": "ZW5jU2hh",
-          "directPath": "/o1/v/t62/abc",
-          "mediaKeyTimestamp": "1633456790",
-          "height": 800,
-          "width": 600,
           "jpegThumbnail": "/9j/SECRET-THUMBNAIL",
-          "contextInfo": {"quotedMessage": {"conversation": "SECRET-QUOTED"}}
-        },
-        "messageContextInfo": {"deviceListMetadata": {}}
-      },
-      "messageTimestamp": 1633456795
+          "contextInfo": {
+            "quotedMessage": {
+              "conversation": "SECRET-QUOTED"
+            }
+          }
+        }
+      }
+    },
+    "participant": "987654321098765@lid",
+    "media": {
+      "url": "http://localhost:3000/api/files/default/MSG-GRP-IMG-1",
+      "mimetype": "image/jpeg"
     }
   }
 }

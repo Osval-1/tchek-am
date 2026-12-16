@@ -19,6 +19,7 @@ from tchekam.i18n import t
 from tchekam.identifiers.models import get_or_create_account_name, get_or_create_phone
 from tchekam.identifiers.phone import format_cm_number
 from tchekam.reports import codes, limits, parsing
+from tchekam.reports.edit_intent import interpret
 from tchekam.reports.flow import (
     CANCEL_WORDS,
     CONFIRM,
@@ -35,7 +36,30 @@ from tchekam.reports.models import Evidence, Report, ReportSubject
 
 CONSENT = "report_consent"
 OPTIN = "report_training_optin"
-OK_WORDS = frozenset({"ok", "oui", "yes", "confirmer", "confirm"})
+OK_WORDS = frozenset(
+    {
+        "ok",
+        "oui",
+        "yes",
+        "confirmer",
+        "confirm",
+        "okay",
+        "yes please",
+        "oui s il vous plait",
+        "go ahead",
+        "vas y",
+        "allez y",
+        "c est bon",
+        "that s correct",
+        "correct",
+        "yes it is",
+        "oui c est bon",
+        "i confirm",
+        "je confirme",
+        "na so",
+        "e correct",
+    }
+)
 MAX_SELLERS = 3
 SUMMARY_SHOWN = 300
 NONE = "—"
@@ -162,7 +186,22 @@ def _split_edit(text: str) -> tuple[int, str] | None:
     # ASCII only: str.isdigit() accepts "²" (which int() rejects) and other scripts' digits.
     if not re.fullmatch(r"[1-9]", head):
         return None
+    if re.fullmatch(r"\d{3}(?:\s*(?:f\s*cfa|fcfa|xaf|cfa|frs?|francs?))?", value, re.IGNORECASE):
+        return None  # "5 000 FCFA" is an amount, not field 5
+        return None
     return int(head), value.strip()
+
+
+_YES_STARTS = frozenset({"yes", "yeah", "yep", "yup", "oui", "ouais", "ok", "okay", "correct"})
+_BUT = frozenset(
+    {"but", "mais", "except", "sauf", "not", "pas", "no", "non", "wrong", "faux", "change", "sorry"}
+)
+
+
+def _affirms(cmd: str) -> bool:
+    """A short yes in the user's own words ("yes that's right"), but never "yes, but..."."""
+    words = cmd.split()
+    return 0 < len(words) <= 6 and words[0] in _YES_STARTS and not set(words) & _BUT
 
 
 def _confirm(ctx: Context) -> list[Reply]:
@@ -173,15 +212,21 @@ def _confirm(ctx: Context) -> list[Reply]:
     if cmd in CANCEL_WORDS:
         return cancel(ctx, report)
     touch(ctx, report)
-    if cmd in OK_WORDS:
+    if cmd in OK_WORDS or _affirms(cmd):
         return _ok(ctx, report)
-    edit = _split_edit(ctx.msg.text or "") if ctx.msg.kind == "text" else None
-    if edit is None or edit[0] not in EDITS or not edit[1]:
+    text = ctx.msg.text or "" if ctx.msg.kind == "text" else ""
+    edit = _split_edit(text)
+    if edit is not None and edit[0] in EDITS and edit[1]:
+        # The old "3 25000" form keeps working, but nobody is asked to use it.
+        error = EDITS[edit[0]](report, edit[1])
+        return say(ctx, error) if error else [Reply(render(report, ctx.lang))]
+    edits = interpret(text, timezone.localdate()) if text else []
+    if not edits:
         return say(ctx, "report.confirm.help")
-    error = EDITS[edit[0]](report, edit[1])
-    if error:
-        return say(ctx, error)
-    return [Reply(render(report, ctx.lang))]
+    for field, value in edits:
+        if error := EDITS[field](report, value):
+            return say(ctx, error)
+    return [Reply(t("report.confirm.updated", ctx.lang) + "\n\n" + render(report, ctx.lang))]
 
 
 # Consent and opt-in ---------------------------------------------------------------------------
@@ -205,15 +250,59 @@ def _show_terms(ctx: Context) -> list[Reply]:
     return say(ctx, "report.consent.terms", warning=warning, url=settings.TERMS_URL)
 
 
+# Consent is only ever given by a clear yes; anything unclear shows the terms again.
+AGREE_WORDS = frozenset(
+    {
+        "yes",
+        "oui",
+        "i agree",
+        "i accept",
+        "j accepte",
+        "d accord",
+        "je suis d accord",
+        "agree",
+        "accept",
+        "i consent",
+        "je consens",
+        "yes i agree",
+        "oui j accepte",
+        "yes i accept",
+        "i dey agree",
+        "i agree am",
+    }
+)
+DECLINE_WORDS = frozenset(
+    {
+        "no",
+        "non",
+        "i decline",
+        "je refuse",
+        "i refuse",
+        "no thanks",
+        "non merci",
+        "refuse",
+        "decline",
+        "i do not agree",
+        "i don t agree",
+        "je ne suis pas d accord",
+        "i no agree",
+    }
+)
+
+
+YES_WORDS = frozenset({"yes", "oui", "ok", "okay", "yes please", "oui s il vous plait", "sure"})
+NO_WORDS = frozenset({"no", "non", "no thanks", "non merci", "no please", "nope"})
+
+
 def _consent(ctx: Context) -> list[Reply]:
     report = current_draft(ctx.user, ctx.conversation.state.get("report_id"))
     if report is None:
         return lost_draft(ctx)
     cmd = user_command(ctx)
     touch(ctx, report)
-    if cmd == "1":
+    if cmd == "1" or cmd in AGREE_WORDS:
         return _after_consent(ctx, report)
-    if cmd == "2" or cmd in CANCEL_WORDS:
+    if cmd == "2" or cmd in DECLINE_WORDS or cmd in CANCEL_WORDS:
         return _decline(ctx, report)
     return _show_terms(ctx)
 
@@ -248,6 +337,10 @@ def _training_optin(ctx: Context) -> list[Reply]:
         return _decline(ctx, report)
     touch(ctx, report)
     answer = {"1": True, "2": False}.get(cmd)
+    if answer is None and cmd in YES_WORDS:
+        answer = True
+    elif answer is None and cmd in NO_WORDS:
+        answer = False
     if answer is None:
         return say(ctx, "report.optin.ask")
     # Stored on the user and the evidence whatever the report's fate: consent is separate.

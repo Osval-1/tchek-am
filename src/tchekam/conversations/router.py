@@ -262,9 +262,7 @@ def _route_idle(ctx: Context) -> list[Reply]:
     # the queue_turn call is the scripted backup for when it is not available.
     norm = normalize(msg.text)
     eligible = msg.kind in ("image", "audio") or (
-        msg.kind == "text"
-        and bool(norm)
-        and normalize_cm_number((msg.text or "").strip()) is None
+        msg.kind == "text" and bool(norm) and normalize_cm_number((msg.text or "").strip()) is None
     )
     if eligible and queue_turn(ctx):
         ctx.extra["agent_queued"] = True

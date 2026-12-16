@@ -19,12 +19,15 @@ pytestmark = pytest.mark.django_db
         ("text", "Is this a scam?", True),
         ("text", "Help me after I sent money", True),
         ("text", "677123456", False),
-        ("text", "1", False),
+        ("text", "1", True),
         ("image", "payment screenshot", True),
         ("audio", "", True),
-        ("text", "MENU", False),
+        ("text", "MENU", True),
+        ("text", "lang", True),
+        ("text", "report", True),
+        ("text", "help", True),
+        ("text", "appeal", False),
         ("text", "STOP TRAINING", False),
-        ("text", "report", False),
     ],
 )
 def test_routing_matrix(make_run, actor, kind, text, agent):
@@ -60,4 +63,33 @@ def test_active_flow_is_never_agent(make_run, actor):
     with patch("tchekam.conversations.router.queue_turn", create=True) as queue:
         route(Context(actor, conv, msg))
     assert not queue.called
+    assert not AgentRun.objects.exists()
+
+
+def test_first_message_from_new_user_keeps_its_agent_run(make_run, actor):
+    source = make_run("Hello, is this a scam?")
+    event = source.inbound
+    source.delete()
+    actor.language = None
+    actor.save(update_fields=["language"])
+    conv = Conversation.objects.get(user=actor)
+    context = Context(actor, conv, parse_payload(event.payload))
+    with transaction.atomic():
+        replies = route(context)
+    run = AgentRun.objects.get(inbound=event)
+    conv.refresh_from_db()
+    assert actor.language == "en"
+    assert replies == []  # no scripted welcome: the assistant answers first
+    assert run.status == "pending"
+    assert run.generation == conv.agent_generation
+
+
+@pytest.mark.parametrize("text", ["MENU", "lang"])
+def test_scripted_commands_stay_when_agent_is_off(make_run, actor, text):
+    AgentControl.objects.filter(pk=1).update(enabled=False)
+    run = make_run(text)
+    msg = parse_payload(run.inbound.payload)
+    run.delete()
+    replies = route(Context(actor, Conversation.objects.get(user=actor), msg))
+    assert replies
     assert not AgentRun.objects.exists()

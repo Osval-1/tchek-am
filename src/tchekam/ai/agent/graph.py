@@ -22,6 +22,12 @@ from .tracing import MetadataTracer, timed_node
 PROMPT = (Path(__file__).parents[1] / "prompts" / "agent" / "v1.md").read_text(encoding="utf-8")
 
 
+FIRST_CONTACT = (
+    "\nThis is the user's first message. Open by welcoming them to Tchek-Am and say briefly what "
+    "you can help with, then answer what they asked. The system adds the privacy link."
+)
+
+
 def build_inner(ctx):
     return create_agent(
         ctx.model if ctx.model is not None else chat_model(ctx),
@@ -29,7 +35,8 @@ def build_inner(ctx):
         system_prompt=PROMPT
         + f"\nServer-selected language: {ctx.lang}. Reviewed tool results are shown in it. "
         "Write your own messages in the language the user is writing in; if they clearly want "
-        "the reviewed results in another language, call set_language.",
+        "the reviewed results in another language, call set_language."
+        + (FIRST_CONTACT if ctx.sequence == 1 else ""),
         middleware=[EnforcementMiddleware(ctx)],
     )
 

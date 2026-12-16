@@ -101,7 +101,7 @@ Send these from the second phone to the bot's number.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | As a new user, say "hello" (or "bonjour") | Welcome and terms link, answered in your language, no numbered menu |
+| 1 | As a new user, say "hello" (or "bonjour") | One reply from the assistant in your language, with the terms link underneath |
 | 2 | Ask in Pidgin or French how to know if a seller is a scam | A conversational answer in that language |
 | 3 | "Can you check 677 12 34 56?" | A result for that number |
 | 4 | Forward a suspicious payment message and ask about it | A check of the message |
@@ -110,7 +110,7 @@ Send these from the second phone to the bot's number.
 | 7 | "the amount was 40 000", "no name", "it happened yesterday" | The list updates |
 | 8 | "yes that's right", then "I agree" | The report is sent for review |
 | 9 | Start a report, then say "cancel" | The report stops |
-| 10 | Say "menu" or "help" at any point | The start screen or help |
+| 10 | Say "menu" or "help" | The assistant answers; during a report, "menu" leaves it |
 
 Things to watch in every reply: it never calls a person a scammer, never shows who reported,
 and never says it is safe to pay.
@@ -130,14 +130,14 @@ at <http://127.0.0.1:8000/moderation/>. Afterwards, check the reported number ag
 
 ### Test as a new user again
 
-Users can't be deleted from the admin. To see the first-message welcome and language detection
-again, clear your test number's language (use your own number, in `+237…` form):
+Users can't be deleted from the admin. To see first contact and language detection again, delete your
+test user with its conversation (local testing only; use your own number, in `+237…` form):
 
 ```bash
-uv run python src/manage.py shell -c "from tchekam.conversations.models import BotUser; print(BotUser.objects.filter(wa_phone='+237XXXXXXXXX').update(language=None))"
+uv run python src/manage.py shell -c "from tchekam.conversations.models import BotUser; print(BotUser.objects.filter(wa_phone='+237XXXXXXXXX').delete())"
 ```
 
-It prints `1` when the user was found. Per-day limits (`CHECKS_PER_DAY`, `REPORTS_PER_DAY`)
+It prints what was deleted; `0` means no user matched. Per-day limits (`CHECKS_PER_DAY`, `REPORTS_PER_DAY`)
 still apply; raise them in `.env` for long test sessions.
 
 ### Automated tests

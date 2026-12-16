@@ -34,7 +34,8 @@ def agent_settings(settings):
 @pytest.fixture
 def actor(agent_settings, db):
     user = BotUser.objects.create(wa_phone="+237690000001", language="en")
-    Conversation.objects.create(user=user)
+    # A returning user: first-contact behaviour (sequence 1) has its own tests.
+    Conversation.objects.create(user=user, agent_sequence=1)
     AgentControl.objects.create(pk=1, enabled=True)
     return user
 

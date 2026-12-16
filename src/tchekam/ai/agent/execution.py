@@ -155,6 +155,12 @@ def complete(ctx, state) -> bool:
             run.generation = ctx.generation
             conv.save()
         guard_out(replies)
+        if run.sequence == 1:
+            # First contact: code adds the privacy link, so the model cannot drop or alter it.
+            from tchekam.i18n import t
+
+            terms = t("menu.terms", user.language, url=settings.TERMS_URL)
+            replies = [*replies[:-1], f"{replies[-1]}\n\n{terms}"]
         memory.persist(ctx, state.get("text", ""), state["action"])
         run.status, run.outcome, run.completed_at = (
             "complete",

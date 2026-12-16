@@ -13,6 +13,7 @@ from tchekam.ai.agent.models import fake_model
 from tchekam.ai.agent.render import render
 from tchekam.ai.agent.schemas import ResponseAction
 from tchekam.ai.models import AgentDelivery, AgentTurn
+from tchekam.conversations.models import Conversation
 from tchekam.i18n import t
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -156,3 +157,16 @@ def test_prose_is_guarded_like_json(make_run, fake_channel):
     _, state = run_graph(run, [AIMessage(content="That seller is a scammer.")])
 
     assert state["outcome"] == "fallback"
+
+
+@pytest.mark.parametrize("sequence,has_link", [(1, True), (2, False)])
+def test_code_adds_the_privacy_link_to_the_first_reply_only(
+    make_run, actor, fake_channel, settings, sequence, has_link
+):
+    Conversation.objects.filter(user=actor).update(agent_sequence=sequence - 1)
+    words = "Welcome! What can I check for you?"
+    run = make_run("Hello")
+    run_graph(run, [reply(words)])
+    text = AgentDelivery.objects.get(run=run).text
+    terms = t("menu.terms", "en", url=settings.TERMS_URL)
+    assert text == (f"{words}\n\n{terms}" if has_link else words)

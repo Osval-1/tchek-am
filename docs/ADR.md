@@ -639,3 +639,16 @@ exceeded around a month boundary.
 **Why:** A bot that answers with menus and digits does not feel like an assistant, and people in a hurry or in distress will not use it. The legal risk sits in verdicts and labels, not in greetings and clarifying questions, so the guard and the tool boundary protect exactly those.
 
 **Consequences:** The guard is a backstop, not proof: a model could still say something misleading in a way no pattern catches, for instance an opinion about a number it never looked up. Model-written text needs the held-out FR/EN/PCM evaluation (docs/features/tchek-am-agent) before real-user rollout, including checks against R1-R8, and the Pidgin copy still needs native review. Reasoning raises cost per turn: output tokens are capped at 4096 and the daily and monthly budgets still apply. Report corrections are read from plain sentences by deterministic rules (`reports/edit_intent.py`), not by a model, so wording the rules do not know gets a friendly "tell me what to change, for example..." reply; the old "3 25000" form still works but is no longer shown.
+
+---
+
+## ADR-030: The assistant takes first contact and replaces the scripted shortcuts
+
+**Date:** 16 Dec 2026. **Status:** accepted for local testing.
+
+**Decision:** When the assistant is available to a user, it writes the first reply (no separate welcome), and code appends the privacy and terms link to it. Digits, report and help keywords, `menu` and `lang` sent outside a flow go to the assistant. Check verdicts, the bare-number and contact-card checks, report consent, appeals, the STOP commands, the language question for unclear first messages and active flows stay in code. The scripted menu and prompts remain as the backup when the assistant is switched off.
+
+**Why:** Two greetings and digit shortcuts made the bot feel scripted.
+
+**Consequences:** Each of these messages is now a paid model call with model latency. The backup applies only when the assistant is switched off: if a model call fails or a budget is exhausted, the user gets the unavailable text, and saying "report" or "menu" goes to the assistant again. A first message reaches the AI provider before the user has seen the privacy link (include this in the lawyer review).
+
